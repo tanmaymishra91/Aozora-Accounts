@@ -1,0 +1,10 @@
+Analyzing Aozora Accounts...                                    
+
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\accounting\journal_entries_screen.dart:79:53 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\accounting\journal_entries_screen.dart:81:53 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\company\clients_screen.dart:91:50 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\company\clients_screen.dart:93:50 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\inventory\inventory_screen.dart:97:54 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\inventory\inventory_screen.dart:99:54 - use_build_context_synchronously
+
+6 issues found. (ran in 2.3s)

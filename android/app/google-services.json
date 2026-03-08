@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "713666420826",
+    "project_id": "aozora-accounts",
+    "storage_bucket": "aozora-accounts.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:713666420826:android:71304d5db4869bb8d73863",
+        "android_client_info": {
+          "package_name": "com.antigravity.aozora_accounts"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNA5JSS1o5a0NkKelOJ_qoOJbGXkBIKS8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

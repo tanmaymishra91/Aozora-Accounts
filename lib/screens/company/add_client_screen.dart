@@ -1,0 +1,169 @@
+import 'package:flutter/material.dart';
+import '../../models/client.dart';
+import '../../services/mock_db_service.dart';
+
+class AddClientScreen extends StatefulWidget {
+  final Client? clientToEdit;
+  final bool isReadOnly;
+
+  const AddClientScreen({super.key, this.clientToEdit, this.isReadOnly = false});
+
+  @override
+  State<AddClientScreen> createState() => _AddClientScreenState();
+}
+
+class _AddClientScreenState extends State<AddClientScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _businessNameCtrl = TextEditingController();
+  final _contactNameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
+  final _termsCtrl = TextEditingController(text: 'Net 30');
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.clientToEdit != null) {
+      _businessNameCtrl.text = widget.clientToEdit!.businessName;
+      _contactNameCtrl.text = widget.clientToEdit!.primaryContactName;
+      _emailCtrl.text = widget.clientToEdit!.email;
+      _phoneCtrl.text = widget.clientToEdit!.phone;
+      _addressCtrl.text = widget.clientToEdit!.address;
+      _termsCtrl.text = widget.clientToEdit!.paymentTerms;
+    }
+  }
+
+  @override
+  void dispose() {
+    _businessNameCtrl.dispose();
+    _contactNameCtrl.dispose();
+    _emailCtrl.dispose();
+    _phoneCtrl.dispose();
+    _addressCtrl.dispose();
+    _termsCtrl.dispose();
+    super.dispose();
+  }
+
+  void _saveClient() {
+    if (!_formKey.currentState!.validate()) return;
+    
+    final db = MockDbService();
+    if (widget.clientToEdit == null) {
+      final newClient = Client(
+        id: 'client${DateTime.now().millisecondsSinceEpoch}',
+        companyId: db.activeCompany!.id,
+        businessName: _businessNameCtrl.text.trim(),
+        address: _addressCtrl.text.trim(),
+        primaryContactName: _contactNameCtrl.text.trim(),
+        email: _emailCtrl.text.trim(),
+        phone: _phoneCtrl.text.trim(),
+        paymentTerms: _termsCtrl.text.trim(),
+      );
+      final error = db.addClient(newClient);
+      if (error == null) {
+        Navigator.pop(context, true);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client added successfully.'), backgroundColor: Colors.green));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+      }
+    } else {
+      final error = db.updateClient(
+        widget.clientToEdit!.id,
+        businessName: _businessNameCtrl.text.trim(),
+        address: _addressCtrl.text.trim(),
+        primaryContactName: _contactNameCtrl.text.trim(),
+        email: _emailCtrl.text.trim(),
+        phone: _phoneCtrl.text.trim(),
+        paymentTerms: _termsCtrl.text.trim(),
+      );
+      if (error == null) {
+        Navigator.pop(context, true);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client updated successfully.'), backgroundColor: Colors.green));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.isReadOnly ? 'Client Details' : (widget.clientToEdit == null ? 'Add Client' : 'Edit Client')),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextFormField(
+                controller: _businessNameCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: const InputDecoration(labelText: 'Business Name', border: OutlineInputBorder()),
+                validator: (v) => v!.isEmpty ? 'Required' : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _contactNameCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: const InputDecoration(labelText: 'Primary Contact Name', border: OutlineInputBorder()),
+                validator: (v) => v!.isEmpty ? 'Required' : null,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _emailCtrl,
+                      readOnly: widget.isReadOnly,
+                      decoration: const InputDecoration(labelText: 'Email Address', border: OutlineInputBorder()),
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (v) => v!.isEmpty ? 'Required' : null,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _phoneCtrl,
+                      readOnly: widget.isReadOnly,
+                      decoration: const InputDecoration(labelText: 'Phone Number', border: OutlineInputBorder()),
+                      keyboardType: TextInputType.phone,
+                      validator: (v) => v!.isEmpty ? 'Required' : null,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _addressCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: const InputDecoration(labelText: 'Billing Address', border: OutlineInputBorder()),
+                maxLines: 3,
+                validator: (v) => v!.isEmpty ? 'Required' : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _termsCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: const InputDecoration(labelText: 'Default Payment Terms (e.g., Net 30)', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 32),
+              if (!widget.isReadOnly)
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: _saveClient,
+                    child: Text(widget.clientToEdit == null ? 'Save Client' : 'Update Client'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

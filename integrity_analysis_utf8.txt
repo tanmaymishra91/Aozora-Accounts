@@ -1,0 +1,8 @@
+﻿Analyzing Aozora Accounts...                                    
+
+   info - The local variable '_addDeleteTasks' starts with an underscore - lib\services\firestore_service.dart:25:18 - no_leading_underscores_for_local_identifiers
+  error - The named parameter 'address' is required, but there's no corresponding argument - lib\services\mock_db_service.dart:428:73 - missing_required_argument
+  error - The named parameter 'email' is required, but there's no corresponding argument - lib\services\mock_db_service.dart:428:73 - missing_required_argument
+  error - The named parameter 'phone' is required, but there's no corresponding argument - lib\services\mock_db_service.dart:428:73 - missing_required_argument
+  error - The named parameter 'primaryContactName' is required, but there's no corresponding argument - lib\services\mock_db_service.dart:428:73 - missing_required_argument
+

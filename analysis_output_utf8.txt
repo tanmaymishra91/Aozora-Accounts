@@ -1,0 +1,9 @@
+﻿Analyzing Aozora Accounts...                                    
+
+  error - The named parameter 'child' is required, but there's no corresponding argument - lib\screens\accounting\add_journal_entry_screen.dart:90:22 - missing_required_argument
+  error - The named parameter 'icon' isn't defined - lib\screens\accounting\add_journal_entry_screen.dart:97:17 - undefined_named_parameter
+  error - The named parameter 'label' isn't defined - lib\screens\accounting\add_journal_entry_screen.dart:98:17 - undefined_named_parameter
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\accounting\add_journal_entry_screen.dart:160:15 - deprecated_member_use
+warning - The operand can't be 'null', so the condition is always 'false' - lib\services\google_drive_service.dart:130:19 - unnecessary_null_comparison
+warning - Dead code - lib\services\google_drive_service.dart:130:28 - dead_code
+

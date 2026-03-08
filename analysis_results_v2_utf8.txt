@@ -1,0 +1,23 @@
+﻿Analyzing Aozora Accounts...                                    
+
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\auth\login_screen.dart:170:34 - use_build_context_synchronously
+
+flutter : 1 issue 
+found. (ran in 2.5s)
+At line:1 char:1
++ flutter analyze 
+--no-pub > analysis_re
+sults_v2.txt 2>&1
++ ~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~
+    + CategoryInfo    
+          : NotSpeci  
+  fied: (1 issue fo   
+ und. (ran in 2.5s    
+):String) [], Rem    
+oteException
+    + FullyQualifiedE 
+   rrorId : NativeCo  
+  mmandError
+ 

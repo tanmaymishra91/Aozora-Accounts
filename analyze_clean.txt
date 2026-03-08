@@ -1,0 +1,9 @@
+Analyzing Aozora Accounts...                                    
+
+  error - This expression has a type of 'void' so its value can't be used - lib\screens\company\add_client_screen.dart:63:11 - use_of_void_result
+  error - This expression has a type of 'void' so its value can't be used - lib\screens\company\add_client_screen.dart:67:75 - use_of_void_result
+  error - The method 'updateClient' isn't defined for the type 'MockDbService' - lib\screens\company\add_client_screen.dart:70:24 - undefined_method
+warning - Duplicate import - lib\screens\company\clients_screen.dart:3:8 - duplicate_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\settings\company_settings_screen.dart:313:54 - deprecated_member_use
+   info - Type could be non-nullable - lib\services\auth_service.dart:45:23 - unnecessary_nullable_for_final_variable_declarations
+

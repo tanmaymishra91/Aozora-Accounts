@@ -1,0 +1,30 @@
+﻿Analyzing Aozora Accounts...                                    
+
+  error - The method 'CompanySelectionScreen' isn't defined for the type '_AppStartupState' - lib\main.dart:95:43 - undefined_method
+   info - Don't use 'BuildContext's across async gaps - lib\screens\auth\login_screen.dart:47:22 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\auth\login_screen.dart:68:22 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\auth\login_screen.dart:168:36 - use_build_context_synchronously
+   info - Don't invoke 'print' in production code - lib\screens\company\company_selection_screen.dart:33:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\mock_db_service.dart:50:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\mock_db_service.dart:102:7 - avoid_print
+
+flutter : 7 issues 
+found. (ran in 2.2s)
+At line:1 char:1
++ flutter analyze 
+--no-pub > 
+analysis_results.txt 
+2>&1
++ ~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~
+    + CategoryInfo    
+          : NotSpeci  
+  fied: (7 issues f   
+ ound. (ran in 2.2    
+s):String) [], Re    
+moteException
+    + FullyQualifiedE 
+   rrorId : NativeCo  
+  mmandError
+ 

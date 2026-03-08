@@ -1,0 +1,6 @@
+Analyzing Aozora Accounts...                                    
+
+  error - The name 'toJson' is already defined - lib\models\staff.dart:85:24 - duplicate_definition
+  error - The constructor with name 'fromJson' is already defined - lib\models\staff.dart:97:11 - duplicate_constructor
+
+2 issues found. (ran in 5.1s)
