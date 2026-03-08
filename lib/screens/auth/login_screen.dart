@@ -144,7 +144,39 @@ class _LoginScreenState extends State<LoginScreen> {
                   obscureText: _obscurePassword,
                   onSubmitted: (_) => _login(),
                 ),
-                const SizedBox(height: 24),
+                
+                // Forgot Password Link
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () async {
+                      if (_emailController.text.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Please enter your email address first')),
+                        );
+                        return;
+                      }
+                      
+                      setState(() => _isLoading = true);
+                      final success = await _authService.resetPassword(_emailController.text.trim());
+                      
+                      if (!context.mounted) return;
+                      setState(() => _isLoading = false);
+                      
+                      if (success) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Password reset link sent! Check your email.')),
+                        );
+                      } else {
+                         ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Failed to send reset link. Please check the email address.')),
+                        );
+                      }
+                    },
+                    child: const Text('Forgot Password?'),
+                  ),
+                ),
+                const SizedBox(height: 16),
 
                 // Login Button
                 ElevatedButton(

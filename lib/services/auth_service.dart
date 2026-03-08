@@ -77,4 +77,15 @@ class AuthService {
       debugPrint(e.toString());
     }
   }
+
+  // Reset password
+  Future<bool> resetPassword(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+      return true;
+    } catch (e) {
+      debugPrint('Reset password error: $e');
+      return false;
+    }
+  }
 }
