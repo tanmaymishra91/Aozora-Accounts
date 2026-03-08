@@ -20,6 +20,7 @@ class _AddClientScreenState extends State<AddClientScreen> {
   final _phoneCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
   final _termsCtrl = TextEditingController(text: 'Net 30');
+  bool _loading = false;
 
   @override
   void initState() {
@@ -45,43 +46,62 @@ class _AddClientScreenState extends State<AddClientScreen> {
     super.dispose();
   }
 
-  void _saveClient() {
+  Future<void> _saveClient() async {
     if (!_formKey.currentState!.validate()) return;
     
-    final db = MockDbService();
-    if (widget.clientToEdit == null) {
-      final newClient = Client(
-        id: 'client${DateTime.now().millisecondsSinceEpoch}',
-        companyId: db.activeCompany!.id,
-        businessName: _businessNameCtrl.text.trim(),
-        address: _addressCtrl.text.trim(),
-        primaryContactName: _contactNameCtrl.text.trim(),
-        email: _emailCtrl.text.trim(),
-        phone: _phoneCtrl.text.trim(),
-        paymentTerms: _termsCtrl.text.trim(),
-      );
-      final error = db.addClient(newClient);
-      if (error == null) {
-        Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client added successfully.'), backgroundColor: Colors.green));
+    setState(() => _loading = true);
+
+    try {
+      final db = MockDbService();
+      if (widget.clientToEdit == null) {
+        final newClient = Client(
+          id: 'client${DateTime.now().millisecondsSinceEpoch}',
+          companyId: db.activeCompany!.id,
+          businessName: _businessNameCtrl.text.trim(),
+          address: _addressCtrl.text.trim(),
+          primaryContactName: _contactNameCtrl.text.trim(),
+          email: _emailCtrl.text.trim(),
+          phone: _phoneCtrl.text.trim(),
+          paymentTerms: _termsCtrl.text.trim(),
+        );
+        final error = await db.addClient(newClient);
+        if (error == null) {
+          if (mounted) {
+            Navigator.pop(context, true);
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client added successfully.'), backgroundColor: Colors.green));
+          }
+        } else {
+          if (mounted) {
+            setState(() => _loading = false);
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+          }
+        }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+        final error = await db.updateClient(
+          widget.clientToEdit!.id,
+          businessName: _businessNameCtrl.text.trim(),
+          address: _addressCtrl.text.trim(),
+          primaryContactName: _contactNameCtrl.text.trim(),
+          email: _emailCtrl.text.trim(),
+          phone: _phoneCtrl.text.trim(),
+          paymentTerms: _termsCtrl.text.trim(),
+        );
+        if (error == null) {
+          if (mounted) {
+            Navigator.pop(context, true);
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client updated successfully.'), backgroundColor: Colors.green));
+          }
+        } else {
+          if (mounted) {
+            setState(() => _loading = false);
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+          }
+        }
       }
-    } else {
-      final error = db.updateClient(
-        widget.clientToEdit!.id,
-        businessName: _businessNameCtrl.text.trim(),
-        address: _addressCtrl.text.trim(),
-        primaryContactName: _contactNameCtrl.text.trim(),
-        email: _emailCtrl.text.trim(),
-        phone: _phoneCtrl.text.trim(),
-        paymentTerms: _termsCtrl.text.trim(),
-      );
-      if (error == null) {
-        Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client updated successfully.'), backgroundColor: Colors.green));
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error saving client: $e'), backgroundColor: Colors.red));
       }
     }
   }
@@ -151,13 +171,15 @@ class _AddClientScreenState extends State<AddClientScreen> {
                 decoration: const InputDecoration(labelText: 'Default Payment Terms (e.g., Net 30)', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 32),
-              if (!widget.isReadOnly)
+                if (!widget.isReadOnly)
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: _saveClient,
-                    child: Text(widget.clientToEdit == null ? 'Save Client' : 'Update Client'),
+                    onPressed: _loading ? null : _saveClient,
+                    child: _loading 
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(widget.clientToEdit == null ? 'Save Client' : 'Update Client'),
                   ),
                 ),
             ],

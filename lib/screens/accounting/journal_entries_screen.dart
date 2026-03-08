@@ -75,12 +75,12 @@ class _JournalEntriesScreenState extends State<JournalEntriesScreen> {
                             ),
                           );
                           if (confirm == true) {
-                             final error = db.deleteJournalEntry(entry.id);
+                             final error = await db.deleteJournalEntry(entry.id);
                              if (error == null) {
                                _loadEntries();
-                               messenger.showSnackBar(const SnackBar(content: Text('Journal Entry deleted.')));
+                               if (mounted) messenger.showSnackBar(const SnackBar(content: Text('Journal Entry deleted.')));
                              } else {
-                               messenger.showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+                               if (mounted) messenger.showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
                              }
                           }
                         } else if (val == 'view') {

@@ -94,8 +94,8 @@ class _ChartOfAccountsScreenState extends State<ChartOfAccountsScreen> {
                           ),
                         );
                         if (confirm == true) {
-                          _db.deleteAccount(acc.id);
-                          setState(() {});
+                          await _db.deleteAccount(acc.id);
+                          if (mounted) setState(() {});
                         }
                       } else if (value == 'view') {
                         _showAddAccountDialog(accountToEdit: acc, isReadOnly: true);
@@ -140,58 +140,75 @@ class _ChartOfAccountsScreenState extends State<ChartOfAccountsScreen> {
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Add New Account'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                readOnly: isReadOnly,
-                decoration: const InputDecoration(labelText: 'Account Name (e.g., Petty Cash)'),
+        builder: (context, setDialogState) {
+          bool localLoading = false;
+          return AlertDialog(
+            title: Text(accountToEdit == null ? 'Add New Account' : 'Edit Account'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (localLoading)
+                  const SizedBox(height: 100, child: Center(child: CircularProgressIndicator()))
+                else ...[
+                  TextField(
+                    controller: nameController,
+                    readOnly: isReadOnly,
+                    decoration: const InputDecoration(labelText: 'Account Name (e.g., Petty Cash)'),
+                  ),
+                  TextField(
+                    controller: codeController,
+                    readOnly: isReadOnly,
+                    decoration: const InputDecoration(labelText: 'Account Code (e.g., 1020)'),
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<AccountType>(
+                    value: selectedType,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: AccountType.values.map((type) => DropdownMenuItem(
+                      value: type,
+                      child: Text(type.name.toUpperCase()),
+                    )).toList(),
+                    onChanged: isReadOnly ? null : (val) => setDialogState(() => selectedType = val!),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(isReadOnly ? 'Close' : 'Cancel'),
               ),
-              TextField(
-                controller: codeController,
-                readOnly: isReadOnly,
-                decoration: const InputDecoration(labelText: 'Account Code (e.g., 1020)'),
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<AccountType>(
-                initialValue: selectedType,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: AccountType.values.map((type) => DropdownMenuItem(
-                  value: type,
-                  child: Text(type.name.toUpperCase()),
-                )).toList(),
-                onChanged: isReadOnly ? null : (val) => setDialogState(() => selectedType = val!),
+              if (!isReadOnly) ElevatedButton(
+                onPressed: localLoading ? null : () async {
+                  if (nameController.text.isNotEmpty && codeController.text.isNotEmpty) {
+                    setDialogState(() => localLoading = true);
+                    try {
+                      final newAcc = Account(
+                        id: accountToEdit?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+                        code: codeController.text,
+                        name: nameController.text,
+                        type: selectedType,
+                        companyId: _db.activeCompany?.id ?? '',
+                      );
+                      await _db.addAccount(newAcc); // Overwrites in mock if ID exists
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                        setState(() {}); // Refresh screen
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        setDialogState(() => localLoading = false);
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error saving account: $e'), backgroundColor: Colors.red));
+                      }
+                    }
+                  }
+                },
+                child: Text(accountToEdit == null ? 'Create' : 'Update'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(isReadOnly ? 'Close' : 'Cancel'),
-            ),
-            if (!isReadOnly) ElevatedButton(
-              onPressed: () {
-                if (nameController.text.isNotEmpty && codeController.text.isNotEmpty) {
-                  final newAcc = Account(
-                    id: accountToEdit?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-                    code: codeController.text,
-                    name: nameController.text,
-                    type: selectedType,
-                    companyId: _db.activeCompany?.id ?? '',
-                  );
-                  _db.addAccount(newAcc); // Overwrites in mock if ID exists
-                  Navigator.pop(context);
-                  setState(() {}); // Refresh screen
-                }
-              },
-              child: Text(accountToEdit == null ? 'Create' : 'Update'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'services/auth_service.dart';
 import 'services/mock_db_service.dart';
 import 'services/invoice_pdf_service.dart';
@@ -26,6 +29,19 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    
+    // Enable Firestore offline persistence for Web
+    try {
+      if (kIsWeb) {
+        FirebaseFirestore.instance.settings = const Settings(
+          persistenceEnabled: true,
+          cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+        );
+      }
+    } catch (e) {
+      debugPrint('Firestore persistence init failed: $e');
+    }
+
     debugPrint('Firebase initialized successfully.');
   } catch (e) {
     debugPrint('CRITICAL: Firebase init failed: $e');
@@ -67,45 +83,62 @@ class AozoraAccountsApp extends StatelessWidget {
   }
 }
 
-/// Handles startup: try to restore session first, else go to login
+/// Handles startup: listens to Firebase Auth first, then restores company/staff session
 class _AppStartup extends StatefulWidget {
   const _AppStartup();
+
   @override
   State<_AppStartup> createState() => _AppStartupState();
 }
 
 class _AppStartupState extends State<_AppStartup> {
-  @override
-  void initState() {
-    super.initState();
-    _checkSession();
-  }
-
-  Future<void> _checkSession() async {
-    final db = MockDbService();
-    final restored = await db.restoreSession();
-    if (!mounted) return;
-    
-    if (restored) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainShell()),
-      );
-    } else if (db.currentUserEmail != null && db.currentUserEmail!.isNotEmpty) {
-      // Partially restored: user is logged in but no company/staff selected
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => CompanySelectionScreen(userEmail: db.currentUserEmail!)),
-      );
-    } else {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
-    }
-  }
+  Future<bool>? _restoreFuture;
+  String? _lastUserUid;
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+
+        final user = snapshot.data;
+        if (user == null) {
+          _lastUserUid = null;
+          _restoreFuture = null;
+          MockDbService().clearSession();
+          return const LoginScreen();
+        }
+
+        // Only start restoration once per unique user session
+        if (_lastUserUid != user.uid) {
+          _lastUserUid = user.uid;
+          final email = (user.email ?? 'unknown@user.com').toLowerCase();
+          final db = MockDbService();
+          db.setCurrentUser(email);
+          _restoreFuture = db.restoreSession(email);
+        }
+
+        return FutureBuilder<bool>(
+          future: _restoreFuture,
+          builder: (context, restoreSnapshot) {
+            if (restoreSnapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
+
+            final isFullyRestored = restoreSnapshot.data ?? false;
+            final email = (user.email ?? 'unknown@user.com').toLowerCase();
+
+            if (isFullyRestored) {
+              return const MainShell();
+            } else {
+              return CompanySelectionScreen(userEmail: email);
+            }
+          },
+        );
+      },
     );
   }
 }
@@ -235,6 +268,11 @@ class _MainShellState extends State<MainShell> {
                   label: 'Products',
                 ),
                 NavigationDestination(
+                  icon: Icon(Icons.account_balance_outlined),
+                  selectedIcon: Icon(Icons.account_balance),
+                  label: 'Ledger',
+                ),
+                NavigationDestination(
                   icon: Icon(Icons.settings_outlined),
                   selectedIcon: Icon(Icons.settings),
                   label: 'Settings',
@@ -313,14 +351,18 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                         if (db.isAdmin)
                           PopupMenuButton<String>(
-                            onSelected: (value) {
+                            onSelected: (value) async {
                               if (value == 'delete') {
-                                final error = db.deleteInvoice(invoice.id);
+                                final error = await db.deleteInvoice(invoice.id);
                                 if (error == null) {
                                   _loadInvoices();
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invoice deleted.')));
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invoice deleted.')));
+                                  }
                                 } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+                                  }
                                 }
                               } else if (value == 'edit') {
                                 Navigator.push(

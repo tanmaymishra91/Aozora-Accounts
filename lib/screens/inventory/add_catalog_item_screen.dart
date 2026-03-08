@@ -20,6 +20,7 @@ class _AddCatalogItemScreenState extends State<AddCatalogItemScreen> {
   final _priceCtrl = TextEditingController();
   final _taxRateCtrl = TextEditingController(text: '0.0');
   bool _isInventoryTracked = false;
+  bool _loading = false;
 
   @override
   void initState() {
@@ -41,32 +42,44 @@ class _AddCatalogItemScreenState extends State<AddCatalogItemScreen> {
     super.dispose();
   }
 
-  void _saveItem() {
+  Future<void> _saveItem() async {
     if (!_formKey.currentState!.validate()) return;
     
-    final db = MockDbService();
-    final item = CatalogItem(
-      id: widget.itemToEdit?.id ?? 'item${DateTime.now().millisecondsSinceEpoch}',
-      companyId: db.activeCompany!.id,
-      name: _nameCtrl.text.trim(),
-      description: _descCtrl.text.trim(),
-      sku: _skuCtrl.text.trim(),
-      unitPrice: double.tryParse(_priceCtrl.text) ?? 0.0,
-      defaultTaxRate: double.tryParse(_taxRateCtrl.text) ?? 0.0,
-      isInventoryTracked: _isInventoryTracked,
-    );
+    setState(() => _loading = true);
 
-    if (widget.itemToEdit == null) {
-      db.addCatalogItem(item);
-    } else {
-      // Assuming a db.updateCatalogItem exists or using add with same ID if it replaces
-      db.addCatalogItem(item); // Overwrites in mock
+    try {
+      final db = MockDbService();
+      final item = CatalogItem(
+        id: widget.itemToEdit?.id ?? 'item${DateTime.now().millisecondsSinceEpoch}',
+        companyId: db.activeCompany!.id,
+        name: _nameCtrl.text.trim(),
+        description: _descCtrl.text.trim(),
+        sku: _skuCtrl.text.trim(),
+        unitPrice: double.tryParse(_priceCtrl.text) ?? 0.0,
+        defaultTaxRate: double.tryParse(_taxRateCtrl.text) ?? 0.0,
+        isInventoryTracked: _isInventoryTracked,
+      );
+
+      if (widget.itemToEdit == null) {
+        await db.addCatalogItem(item);
+      } else {
+        await db.addCatalogItem(item); // Overwrites in mock
+      }
+
+      if (mounted) {
+        Navigator.pop(context, true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Product ${widget.itemToEdit == null ? 'added' : 'updated'} successfully.'), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error saving product: $e'), backgroundColor: Colors.red),
+        );
+      }
     }
-
-    Navigator.pop(context, true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Product ${widget.itemToEdit == null ? 'added' : 'updated'} successfully.'), backgroundColor: Colors.green),
-    );
   }
 
   @override
@@ -135,13 +148,15 @@ class _AddCatalogItemScreenState extends State<AddCatalogItemScreen> {
                 onChanged: widget.isReadOnly ? null : (v) => setState(() => _isInventoryTracked = v),
               ),
               const SizedBox(height: 32),
-              if (!widget.isReadOnly)
+                if (!widget.isReadOnly)
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: _saveItem,
-                    child: Text(widget.itemToEdit == null ? 'Save Product' : 'Update Product'),
+                    onPressed: _loading ? null : _saveItem,
+                    child: _loading 
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(widget.itemToEdit == null ? 'Save Product' : 'Update Product'),
                   ),
                 ),
             ],

@@ -1,0 +1,5 @@
+Analyzing Aozora Accounts...                                    
+
+  error - The name 'User' isn't a type, so it can't be used as a type argument - lib\main.dart:76:26 - non_type_as_type_argument
+  error - Undefined name 'FirebaseAuth' - lib\main.dart:77:15 - undefined_identifier
+

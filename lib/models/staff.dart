@@ -10,8 +10,9 @@ class Staff {
   final String? phone;
   final String? dob;
   final String? timezone;
+  final String? ownerUid;
 
-  Staff({
+   Staff({
     required this.id,
     required this.companyId,
     required this.name,
@@ -21,6 +22,7 @@ class Staff {
     this.phone,
     this.dob,
     this.timezone,
+    this.ownerUid,
   });
 
   Map<String, dynamic> toJson() {
@@ -34,6 +36,7 @@ class Staff {
       'phone': phone,
       'dob': dob,
       'timezone': timezone,
+      'ownerUid': ownerUid,
     };
   }
 
@@ -48,6 +51,7 @@ class Staff {
       phone: json['phone'],
       dob: json['dob'],
       timezone: json['timezone'],
+      ownerUid: json['ownerUid'],
     );
   }
 
@@ -68,6 +72,7 @@ class Staff {
     String? phone,
     String? dob,
     String? timezone,
+    String? ownerUid,
   }) {
     return Staff(
       id: id,
@@ -79,6 +84,7 @@ class Staff {
       phone: phone ?? this.phone,
       dob: dob ?? this.dob,
       timezone: timezone ?? this.timezone,
+      ownerUid: ownerUid ?? this.ownerUid,
     );
   }
 }

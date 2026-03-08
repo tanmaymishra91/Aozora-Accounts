@@ -9,6 +9,7 @@ class Company {
   final String currencySymbol;
   final String? customTerms;
   final String? taxId;
+  final String? ownerUid;
 
   Company({
     required this.id,
@@ -21,6 +22,7 @@ class Company {
     this.currencySymbol = '\$',
     this.customTerms,
     this.taxId,
+    this.ownerUid,
   });
 
   Map<String, dynamic> toJson() {
@@ -35,6 +37,7 @@ class Company {
       'currencySymbol': currencySymbol,
       'customTerms': customTerms,
       'taxId': taxId,
+      'ownerUid': ownerUid,
     };
   }
 
@@ -50,6 +53,7 @@ class Company {
       currencySymbol: json['currencySymbol'] ?? '\$',
       customTerms: json['customTerms'],
       taxId: json['taxId'],
+      ownerUid: json['ownerUid'],
     );
   }
 }

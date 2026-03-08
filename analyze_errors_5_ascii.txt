@@ -1,0 +1,4 @@
+Analyzing Aozora Accounts...                                    
+
+  error - The method 'setSettings' isn't defined for the type 'FirebaseFirestore' - lib\main.dart:36:42 - undefined_method
+

@@ -91,7 +91,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                               );
                               if (confirm != true) return;
                               
-                              final error = db.deleteCatalogItem(item.id);
+                              final error = await db.deleteCatalogItem(item.id);
                               if (error == null) {
                                 _loadItems();
                                 messenger.showSnackBar(const SnackBar(content: Text('Product deleted.')));

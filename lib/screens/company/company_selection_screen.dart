@@ -27,6 +27,18 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
   }
 
   Future<void> _loadCompanies() async {
+    // Check if we already have companies loaded (e.g. from _AppStartup)
+    final existingCompanies = _dbService.getCompaniesForUser(widget.userEmail);
+    if (existingCompanies.isNotEmpty) {
+      if (mounted) {
+        setState(() {
+          _companies = existingCompanies;
+          _isInitialLoading = false;
+        });
+      }
+      return;
+    }
+
     setState(() => _isInitialLoading = true);
     try {
       await _dbService.loadCloudData(widget.userEmail);
@@ -60,8 +72,23 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             Widget stepContent;
+            bool localLoading = false;
 
-            if (step == -1) {
+            if (localLoading) {
+              stepContent = const SizedBox(
+                height: 200,
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 16),
+                      Text('Creating your workspace...', style: TextStyle(color: Colors.grey)),
+                    ],
+                  ),
+                ),
+              );
+            } else if (step == -1) {
               // --- STEP -1: Verify Existing Admin PIN ---
               stepContent = Column(
                 mainAxisSize: MainAxisSize.min,
@@ -211,7 +238,7 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                   child: const Text('Cancel'),
                 ),
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     if (step == -1) {
                       // Verify PIN of any Admin in this user's companies
                       bool verified = false;
@@ -249,30 +276,72 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
                         );
                         return;
                       }
-                      // Create company first
-                      final company = _dbService.createCompany(
-                        companyNameCtrl.text.trim(),
-                        widget.userEmail,
-                      );
-                      // Then create the owner's profile
-                      _dbService.addStaff(
-                        models.Staff(
-                          id: 's${DateTime.now().millisecondsSinceEpoch}',
-                          companyId: company.id,
-                          name: profileNameCtrl.text.trim(),
-                          role: selectedRole.toLowerCase(),
-                          pin: pinCtrl.text,
-                        ),
-                        pinCtrl.text,
-                      );
-                      _loadCompanies();
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('✅ "${company.name}" created! You can now log in.')),
-                      );
+                      
+                      setDialogState(() => localLoading = true);
+                      
+                      try {
+                        debugPrint('[Flow] 1. Creating Company document...');
+                        // Create company first
+                        final company = await _dbService.createCompany(
+                          companyNameCtrl.text.trim(),
+                          widget.userEmail,
+                        );
+                        
+                        debugPrint('[Flow] 2. Creating Staff profile...');
+                        // Then create the owner's profile
+                        await _dbService.addStaff(
+                          models.Staff(
+                            id: 's${DateTime.now().millisecondsSinceEpoch}',
+                            companyId: company.id,
+                            name: profileNameCtrl.text.trim(),
+                            role: selectedRole.toLowerCase(),
+                            pin: pinCtrl.text,
+                            ownerUid: company.ownerUid, // Fix: pass the owner ID for security rules
+                          ),
+                          pinCtrl.text,
+                        );
+                        
+                        debugPrint('[Flow] 3. Reloading workspaces...');
+                        await _loadCompanies();
+                        
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('✅ "${company.name}" created! You can now log in.')),
+                          );
+                        }
+                      } catch (e) {
+                        debugPrint('--- ERROR DURING COMPANY CREATION FLOW ---');
+                        debugPrint('Details: $e');
+                        String errorMessage = e.toString();
+                        if (errorMessage.contains('permission-denied')) {
+                          errorMessage = 'Access Denied: Please apply the NEW rules and try again. Technical code: $e';
+                        }
+                        
+                        if (context.mounted) {
+                          setDialogState(() => localLoading = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(errorMessage), 
+                              backgroundColor: Colors.red,
+                              duration: const Duration(seconds: 10),
+                              action: SnackBarAction(label: 'Details', textColor: Colors.white, onPressed: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (c) => AlertDialog(
+                                    title: const Text('Error Details'),
+                                    content: SingleChildScrollView(child: Text(e.toString())),
+                                    actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close'))],
+                                  ),
+                                );
+                              }),
+                            ),
+                          );
+                        }
+                      }
                     }
                   },
-                  child: Text(step < 2 ? 'Next →' : 'Create Company'),
+                  child: localLoading ? const SizedBox.shrink() : Text(step < 2 ? 'Next →' : 'Create Company'),
                 ),
               ],
             );

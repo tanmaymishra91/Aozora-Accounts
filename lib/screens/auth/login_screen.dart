@@ -27,12 +27,14 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+    final email = _emailController.text.trim().toLowerCase();
+    
+    if (email.isEmpty || _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fill in all fields')));
       return;
     }
     setState(() => _isLoading = true);
-    final result = await _authService.signInWithEmail(_emailController.text.trim(), _passwordController.text);
+    final result = await _authService.signInWithEmail(email, _passwordController.text);
     if (mounted) {
       setState(() => _isLoading = false);
       if (result == null) {
@@ -40,14 +42,10 @@ class _LoginScreenState extends State<LoginScreen> {
           const SnackBar(content: Text('Login failed. Check your email and password.')),
         );
       } else {
-        final email = result.user?.email ?? _emailController.text;
+        final firebaseEmail = (result.user?.email ?? email).toLowerCase();
         final db = MockDbService();
-        db.setCurrentUser(email);
-        await db.saveSession();
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => CompanySelectionScreen(userEmail: email)),
-        );
+        db.setCurrentUser(firebaseEmail);
+        // Navigation is handled by authStateChanges in main.dart
       }
     }
   }
@@ -62,14 +60,10 @@ class _LoginScreenState extends State<LoginScreen> {
           const SnackBar(content: Text('Google Sign-In failed or was cancelled.')),
         );
       } else {
-        final email = result.user?.email ?? 'google_user';
+        final email = (result.user?.email ?? 'google_user').toLowerCase();
         final db = MockDbService();
         db.setCurrentUser(email);
-        await db.saveSession();
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => CompanySelectionScreen(userEmail: email)),
-        );
+        // Navigation is handled by authStateChanges in main.dart
       }
     }
   }

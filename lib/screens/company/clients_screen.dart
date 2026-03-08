@@ -85,7 +85,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                           );
                           if (confirm != true) return;
                           
-                          final error = db.deleteClient(client.id);
+                          final error = await db.deleteClient(client.id);
                           if (error == null) {
                             _loadClients();
                             messenger.showSnackBar(const SnackBar(content: Text('Client deleted.')));

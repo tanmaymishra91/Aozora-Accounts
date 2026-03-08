@@ -84,10 +84,10 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
     );
   }
 
-  void _saveCompanyDetails() {
+  Future<void> _saveCompanyDetails() async {
     if (_companyNameCtrl.text.trim().isEmpty) return;
     
-    final error = db.updateCompany(
+    final error = await db.updateCompany(
       db.activeCompany!.id,
       name: _companyNameCtrl.text.trim(),
       address: _addressCtrl.text.trim(),
@@ -100,10 +100,14 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
     );
 
     if (error == null) {
-      setState(() {}); // Refresh UI
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ Company settings saved.'), backgroundColor: Colors.green));
+      if (mounted) {
+        setState(() {}); // Refresh UI
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ Company settings saved.'), backgroundColor: Colors.green));
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+      }
     }
   }
 
@@ -196,11 +200,11 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () async {
-              final companyId = db.activeCompany!.id;
-              final error = db.deleteCompany(companyId, pinCtrl.text);
-              Navigator.pop(ctx);
-              if (error == null) {
+        onPressed: () async {
+          final companyId = db.activeCompany!.id;
+          final error = await db.deleteCompany(companyId, pinCtrl.text);
+          if (mounted) Navigator.pop(ctx);
+          if (error == null) {
                 await db.clearSession();
                 await _authService.signOut();
                 if (mounted) {

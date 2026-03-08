@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/company.dart';
 import '../models/staff.dart';
@@ -7,6 +8,7 @@ import '../models/client.dart';
 import '../models/catalog_item.dart';
 import '../models/account.dart';
 import '../models/journal_entry.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firestore_service.dart';
 
 class MockDbService {
@@ -33,16 +35,21 @@ class MockDbService {
 
   // Hydration
   Future<void> loadCloudData(String email) async {
-    currentUserEmail = email;
+    final normalizedEmail = email.trim().toLowerCase();
+    currentUserEmail = normalizedEmail;
+    debugPrint('[MockDbService] loadCloudData for: $normalizedEmail');
     
     // For Guest@demo, we try to load from local storage backup first
-    if (email.toLowerCase() == 'guest@demo') {
+    if (normalizedEmail == 'guest@demo') {
       await _loadLocalBackup();
       return;
     }
 
     try {
-      final cloudCompanies = await _firestore.getCompaniesForUser(email);
+      final user = FirebaseAuth.instance.currentUser;
+      final cloudCompanies = await _firestore.getCompaniesForUser(normalizedEmail, uid: user?.uid);
+      debugPrint('[MockDbService] Found ${cloudCompanies.length} companies in cloud');
+      
       if (cloudCompanies.isNotEmpty || _companies.isEmpty) {
         _companies = cloudCompanies;
       }
@@ -51,17 +58,18 @@ class MockDbService {
       if (_companies.isNotEmpty) {
         final companyIds = _companies.map((c) => c.id).toList();
         _staffList = await _firestore.getStaffForCompanies(companyIds);
+        debugPrint('[MockDbService] Pre-fetched ${_staffList.length} staff profiles');
       }
+      
+      // Clear other data as we are in a fresh cloud load state
+      _invoices.clear();
+      _clients.clear();
+      _catalogItems.clear();
+      _accounts.clear();
+      _journalEntries.clear();
     } catch (e) {
-      // Silent catch as per request
+      debugPrint('[MockDbService] loadCloudData Error: $e');
     }
-    
-    // Clear other data as we are in a fresh cloud load state
-    _invoices.clear();
-    _clients.clear();
-    _catalogItems.clear();
-    _accounts.clear();
-    _journalEntries.clear();
   }
 
   Future<void> _saveLocalBackup() async {
@@ -185,19 +193,24 @@ class MockDbService {
   }
 
   /// Returns true if a valid session was restored
-  Future<bool> restoreSession() async {
+  Future<bool> restoreSession(String firebaseEmail) async {
+    final email = firebaseEmail.trim().toLowerCase();
+    debugPrint('[MockDbService] restoreSession attempt for: $email');
+    
     final prefs = await SharedPreferences.getInstance();
-    final email = prefs.getString('userEmail') ?? '';
     final companyId = prefs.getString('companyId') ?? '';
     final staffId = prefs.getString('staffId') ?? '';
 
-    if (email.isEmpty) return false;
     currentUserEmail = email;
 
     try {
-      // Parallelize cloud data and company data loading
       await loadCloudData(email);
-      if (companyId.isEmpty || staffId.isEmpty) return false;
+      debugPrint('[MockDbService] SharedPreferences has companyId: "$companyId", staffId: "$staffId"');
+      
+      if (companyId.isEmpty || staffId.isEmpty) {
+        debugPrint('[MockDbService] Session incomplete: missing company or staff ID');
+        return false;
+      }
       
       await loadCompanyData(companyId);
 
@@ -205,8 +218,10 @@ class MockDbService {
       final staff = _staffList.firstWhere((s) => s.id == staffId);
       activeCompany = company;
       activeStaff = staff;
+      debugPrint('[MockDbService] Session restored successfully for ${company.name}');
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[MockDbService] restoreSession failed: $e');
       return false;
     }
   }
@@ -237,29 +252,40 @@ class MockDbService {
 
   // --- Company & Staff Methods ---
 
-  Company createCompany(String name, String ownerEmail) {
-    final newCompany = Company(id: 'c${DateTime.now().millisecondsSinceEpoch}', name: name, ownerEmail: ownerEmail);
+  Future<Company> createCompany(String name, String ownerEmail) async {
+    // Enforce email/UID normalization and use authenticated user as source of truth
+    final user = FirebaseAuth.instance.currentUser;
+    final authEmail = user?.email?.toLowerCase() ?? ownerEmail.toLowerCase().trim();
+    final authUid = user?.uid;
+    
+    final newCompany = Company(
+      id: 'c${DateTime.now().millisecondsSinceEpoch}', 
+      name: name.trim(), 
+      ownerEmail: authEmail,
+      ownerUid: authUid,
+    );
+    
     _companies.add(newCompany);
-    if (ownerEmail.toLowerCase() != 'guest@demo') {
-      _firestore.saveCompany(newCompany);
+    if (authEmail != 'guest@demo') {
+      await _firestore.saveCompany(newCompany);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return newCompany;
   }
 
-  String? addCompany(String name, String ownerEmail, String pin) {
+  Future<String?> addCompany(String name, String ownerEmail, String pin) async {
     if (!verifyPin(pin)) return 'Invalid PIN. Authorization failed.';
     final id = 'c${DateTime.now().millisecondsSinceEpoch}';
     final newComp = Company(id: id, name: name, ownerEmail: ownerEmail);
     _companies.add(newComp);
     if (ownerEmail.toLowerCase() != 'guest@demo') {
-      _firestore.saveCompany(newComp);
+      await _firestore.saveCompany(newComp);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  String? updateCompany(String companyId, {String? name, String? logoPath, String? address, String? phone, String? currency, String? currencySymbol, String? customTerms, String? taxId}) {
+  Future<String?> updateCompany(String companyId, {String? name, String? logoPath, String? address, String? phone, String? currency, String? currencySymbol, String? customTerms, String? taxId}) async {
     if (!isOwner) return 'Unauthorized. Only the Owner can update company settings.';
     final idx = _companies.indexWhere((c) => c.id == companyId);
     if (idx == -1) return 'Company not found.';
@@ -278,12 +304,12 @@ class MockDbService {
     );
     if (activeCompany?.id == companyId) {
       activeCompany = _companies[idx];
-      saveSession();
+      await saveSession();
     }
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveCompany(_companies[idx]);
+      await _firestore.saveCompany(_companies[idx]);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
@@ -291,16 +317,16 @@ class MockDbService {
     return _companies.where((c) => c.ownerEmail.toLowerCase() == email.toLowerCase()).toList();
   }
 
-  Staff addStaff(Staff newStaff, String adminPin) {
+  Future<Staff> addStaff(Staff newStaff, String adminPin) async {
     _staffList.add(newStaff);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveStaff(newStaff);
+      await _firestore.saveStaff(newStaff);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return newStaff;
   }
 
-  void updateStaffProfile(String staffId, {String? name, String? phone, String? dob, String? timezone, String? profilePicturePath}) {
+  Future<void> updateStaffProfile(String staffId, {String? name, String? phone, String? dob, String? timezone, String? profilePicturePath}) async {
     final idx = _staffList.indexWhere((s) => s.id == staffId);
     if (idx != -1) {
       _staffList[idx] = _staffList[idx].copyWith(
@@ -313,43 +339,43 @@ class MockDbService {
       // Update activeStaff if it's the same person
       if (activeStaff?.id == staffId) {
         activeStaff = _staffList[idx];
-        saveSession();
+        await saveSession();
       }
       if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-        _firestore.saveStaff(_staffList[idx]);
+        await _firestore.saveStaff(_staffList[idx]);
       }
-      _saveLocalBackup();
+      await _saveLocalBackup();
     }
   }
 
-  String? changePin(String staffId, String oldPin, String newPin) {
+  Future<String?> changePin(String staffId, String oldPin, String newPin) async {
     final idx = _staffList.indexWhere((s) => s.id == staffId);
     if (idx == -1) return 'Staff not found.';
     if (_staffList[idx].pin != oldPin) return 'Current PIN is incorrect.';
     _staffList[idx] = _staffList[idx].copyWith(pin: newPin);
     if (activeStaff?.id == staffId) {
       activeStaff = _staffList[idx];
-      saveSession();
+      await saveSession();
     }
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveStaff(_staffList[idx]);
+      await _firestore.saveStaff(_staffList[idx]);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  String? deleteStaffAccount(String staffId, String ownerPin) {
+  Future<String?> deleteStaffAccount(String staffId, String ownerPin) async {
     final companyId = activeCompany?.id ?? '';
     if (!verifyOwnerPin(companyId, ownerPin)) return 'Invalid Owner PIN. Authorization failed.';
     _staffList.removeWhere((s) => s.id == staffId);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.deleteStaff(staffId);
+      await _firestore.deleteStaff(staffId);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  String? deleteCompany(String companyId, String ownerPin) {
+  Future<String?> deleteCompany(String companyId, String ownerPin) async {
     if (!verifyOwnerPin(companyId, ownerPin)) return 'Invalid Owner PIN. Authorization failed.';
     _companies.removeWhere((c) => c.id == companyId);
     _staffList.removeWhere((s) => s.companyId == companyId);
@@ -361,10 +387,10 @@ class MockDbService {
     activeCompany = null;
     activeStaff = null;
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.deleteCompany(companyId);
+      await _firestore.deleteCompany(companyId);
     }
-    saveSession();
-    _saveLocalBackup();
+    await saveSession();
+    await _saveLocalBackup();
     return null;
   }
 
@@ -372,12 +398,12 @@ class MockDbService {
     return _staffList.where((s) => s.companyId == companyId).toList();
   }
 
-  bool verifyStaffPin(String staffId, String pin) {
+  Future<bool> verifyStaffPin(String staffId, String pin) async {
     try {
       final staff = _staffList.firstWhere((s) => s.id == staffId);
       if (staff.pin == pin) {
         activeStaff = staff;
-        saveSession();
+        await saveSession();
         return true;
       }
       return false;
@@ -388,41 +414,41 @@ class MockDbService {
 
   // --- Invoice/Client/Catalog Methods ---
   
-  void addInvoice(Invoice invoice) {
+  Future<void> addInvoice(Invoice invoice) async {
     _invoices.add(invoice);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveInvoice(invoice);
+      await _firestore.saveInvoice(invoice);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
   }
 
   List<Invoice> getInvoicesForCompany(String companyId) {
     return _invoices.where((i) => i.companyId == companyId).toList();
   }
 
-  String? deleteInvoice(String id) {
+  Future<String?> deleteInvoice(String id) async {
     if (!isAdmin) return 'Unauthorized. Only Admins can delete records.';
     _invoices.removeWhere((i) => i.id == id);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.deleteInvoice(id);
+      await _firestore.deleteInvoice(id);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  String? updateInvoice(Invoice updated) {
+  Future<String?> updateInvoice(Invoice updated) async {
     if (!isAdmin) return 'Unauthorized. Only Admins can edit records.';
     final idx = _invoices.indexWhere((i) => i.id == updated.id);
     if (idx == -1) return 'Invoice not found.';
     _invoices[idx] = updated;
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveInvoice(updated);
+      await _firestore.saveInvoice(updated);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  String? addClient(Client client) {
+  Future<String?> addClient(Client client) async {
     final index = _clients.indexWhere((c) => c.id == client.id);
     if (index != -1) {
       _clients[index] = client;
@@ -430,20 +456,20 @@ class MockDbService {
       _clients.add(client);
     }
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveClient(client);
+      await _firestore.saveClient(client);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  String? updateClient(String id, {
+  Future<String?> updateClient(String id, {
     String? businessName,
     String? address,
     String? primaryContactName,
     String? email,
     String? phone,
     String? paymentTerms,
-  }) {
+  }) async {
     if (!isAdmin) return 'Unauthorized. Only Admins can edit records.';
     final idx = _clients.indexWhere((c) => c.id == id);
     if (idx == -1) return 'Client not found.';
@@ -459,9 +485,9 @@ class MockDbService {
       paymentTerms: paymentTerms ?? existing.paymentTerms,
     );
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveClient(_clients[idx]);
+      await _firestore.saveClient(_clients[idx]);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
@@ -469,7 +495,7 @@ class MockDbService {
     return _clients.where((c) => c.companyId == companyId).toList();
   }
 
-  String? deleteClient(String id) {
+  Future<String?> deleteClient(String id) async {
     if (!isAdmin) return 'Unauthorized. Only Admins can delete records.';
     
     final client = _clients.firstWhere(
@@ -484,25 +510,25 @@ class MockDbService {
 
     _clients.removeWhere((c) => c.id == id);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.deleteClient(id);
+      await _firestore.deleteClient(id);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
   // Alias for StaffManagementScreen — requires Admin check (owner can always remove)
-  String? deleteStaff(String id) {
+  Future<String?> deleteStaff(String id) async {
     if (!isAdmin) return 'Unauthorized. Only Admins can remove staff.';
     if (id == activeStaff?.id) return 'You cannot remove yourself.';
     _staffList.removeWhere((s) => s.id == id);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.deleteStaff(id);
+      await _firestore.deleteStaff(id);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  void addCatalogItem(CatalogItem item) {
+  Future<void> addCatalogItem(CatalogItem item) async {
     final index = _catalogItems.indexWhere((i) => i.id == item.id);
     if (index != -1) {
       _catalogItems[index] = item;
@@ -510,12 +536,12 @@ class MockDbService {
       _catalogItems.add(item);
     }
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveCatalogItem(item);
+      await _firestore.saveCatalogItem(item);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
   }
 
-  String? deleteCatalogItem(String id) {
+  Future<String?> deleteCatalogItem(String id) async {
     if (!isAdmin) return 'Unauthorized. Only Admins can delete records.';
     
     final item = _catalogItems.firstWhere(
@@ -530,9 +556,9 @@ class MockDbService {
 
     _catalogItems.removeWhere((i) => i.id == id);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.deleteCatalogItem(id);
+      await _firestore.deleteCatalogItem(id);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
@@ -542,7 +568,7 @@ class MockDbService {
 
   // --- ERP / Accounting Methods ---
 
-  void addAccount(Account account) {
+  Future<void> addAccount(Account account) async {
     final index = _accounts.indexWhere((a) => a.id == account.id);
     if (index != -1) {
       _accounts[index] = account;
@@ -550,16 +576,16 @@ class MockDbService {
       _accounts.add(account);
     }
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveAccount(account);
+      await _firestore.saveAccount(account);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
   }
 
   List<Account> getAccountsForCompany(String companyId) {
     return _accounts.where((a) => a.companyId == companyId).toList();
   }
 
-  String? deleteAccount(String id) {
+  Future<String?> deleteAccount(String id) async {
     if (!isAdmin) return 'Unauthorized. Only Admins can delete accounts.';
     
     // Check if account is used in any journal entry
@@ -568,25 +594,25 @@ class MockDbService {
 
     _accounts.removeWhere((a) => a.id == id);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.deleteAccount(id);
+      await _firestore.deleteAccount(id);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  String? addJournalEntry(JournalEntry entry) {
+  Future<String?> addJournalEntry(JournalEntry entry) async {
     if (!entry.isBalanced) {
       return 'Error: Journal entry is not balanced (Debits must equal Credits).';
     }
     _journalEntries.add(entry);
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-      _firestore.saveJournalEntry(entry);
+      await _firestore.saveJournalEntry(entry);
     }
-    _saveLocalBackup();
+    await _saveLocalBackup();
     return null;
   }
 
-  String? updateJournalEntry(JournalEntry entry) {
+  Future<String?> updateJournalEntry(JournalEntry entry) async {
     if (!entry.isBalanced) {
       return 'Error: Journal entry is not balanced.';
     }
@@ -594,22 +620,22 @@ class MockDbService {
     if (index != -1) {
       _journalEntries[index] = entry;
       if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-        _firestore.saveJournalEntry(entry);
+        await _firestore.saveJournalEntry(entry);
       }
-      _saveLocalBackup();
+      await _saveLocalBackup();
       return null;
     }
     return 'Journal entry not found.';
   }
 
-  String? deleteJournalEntry(String id) {
+  Future<String?> deleteJournalEntry(String id) async {
     final index = _journalEntries.indexWhere((j) => j.id == id);
     if (index != -1) {
       _journalEntries.removeAt(index);
       if (currentUserEmail?.toLowerCase() != 'guest@demo') {
-        _firestore.deleteJournalEntry(id);
+        await _firestore.deleteJournalEntry(id);
       }
-      _saveLocalBackup();
+      await _saveLocalBackup();
       return null;
     }
     return 'Journal entry not found.';

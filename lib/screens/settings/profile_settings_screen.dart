@@ -47,9 +47,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> with Sing
     super.dispose();
   }
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (_nameCtrl.text.trim().isEmpty) return;
-    db.updateStaffProfile(
+    await db.updateStaffProfile(
       db.activeStaff!.id,
       name: _nameCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
@@ -57,8 +57,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> with Sing
       timezone: _timezoneCtrl.text.trim(),
       profilePicturePath: _profilePicturePath,
     );
-    setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ Profile updated successfully!'), backgroundColor: Colors.green));
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ Profile updated successfully!'), backgroundColor: Colors.green));
+    }
   }
 
   Future<void> _pickImage() async {
@@ -81,7 +83,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> with Sing
     }
   }
 
-  void _changePin() {
+  Future<void> _changePin() async {
     if (_newPinCtrl.text.length < 4) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PIN must be at least 4 digits.'), backgroundColor: Colors.red));
       return;
@@ -90,12 +92,14 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> with Sing
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('New PINs do not match.'), backgroundColor: Colors.red));
       return;
     }
-    final error = db.changePin(db.activeStaff!.id, _oldPinCtrl.text, _newPinCtrl.text);
-    if (error == null) {
-      _oldPinCtrl.clear(); _newPinCtrl.clear(); _confirmPinCtrl.clear();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ PIN changed successfully!'), backgroundColor: Colors.green));
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+    final error = await db.changePin(db.activeStaff!.id, _oldPinCtrl.text, _newPinCtrl.text);
+    if (mounted) {
+      if (error == null) {
+        _oldPinCtrl.clear(); _newPinCtrl.clear(); _confirmPinCtrl.clear();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ PIN changed successfully!'), backgroundColor: Colors.green));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+      }
     }
   }
 

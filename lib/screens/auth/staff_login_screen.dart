@@ -46,18 +46,22 @@ class _StaffLoginScreenState extends State<StaffLoginScreen> {
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () {
-                final success = _dbService.verifyStaffPin(staff.id, controller.text);
+              onPressed: () async {
+                final success = await _dbService.verifyStaffPin(staff.id, controller.text);
                 if (success) {
-                  Navigator.pop(context); // close dialog
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (context) => const MainShell()),
-                    (Route<dynamic> route) => false,
-                  );
+                  if (context.mounted) {
+                    Navigator.pop(context); // close dialog
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (context) => const MainShell()),
+                      (Route<dynamic> route) => false,
+                    );
+                  }
                 } else {
-                  Navigator.pop(context); // close dialog
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid PIN! Please try again.')));
+                  if (context.mounted) {
+                    Navigator.pop(context); // close dialog
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid PIN! Please try again.')));
+                  }
                 }
               },
               child: const Text('Login'),

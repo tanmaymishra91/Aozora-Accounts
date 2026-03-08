@@ -44,6 +44,7 @@ class _ItemControllers {
 class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
   final _descriptionController = TextEditingController();
   final _termsController = TextEditingController(text: 'Due on Receipt');
+  bool _loading = false;
 
   
   Client? _selectedClient;
@@ -179,7 +180,7 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
   double get _taxAmount => _items.fold(0, (sum, item) => sum + (item.amount * item.taxRate / 100));
   double get _totalAmount => _subTotal + _taxAmount;
 
-  void _submitInvoice() {
+  Future<void> _submitInvoice() async {
     if (_selectedClient == null || _items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a client and add at least one item.')),
@@ -187,52 +188,69 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
       return;
     }
 
-    final db = MockDbService();
-    if (db.activeCompany == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No active company selected.')));
-      return;
-    }
+    setState(() => _loading = true);
 
-    final company = db.activeCompany!;
-    final invoiceToSave = Invoice(
-      id: widget.invoice?.id ?? 'inv${DateTime.now().millisecondsSinceEpoch}',
-      companyId: company.id,
-      customerName: _selectedClient!.businessName,
-      amount: _totalAmount,
-      date: _selectedDate.toIso8601String(),
-      description: _descriptionController.text.trim(),
-      companyNameSnapshot: company.name,
-      companyCurrencySnapshot: company.currency,
-      companyCurrencySymbolSnapshot: company.currencySymbol,
-      companyAddressSnapshot: company.address,
-      companyPhoneSnapshot: company.phone,
-      companyLogoPathSnapshot: company.logoPath,
-      companyCustomTermsSnapshot: company.customTerms,
-      companyTaxIdSnapshot: company.taxId,
-      customerEmailSnapshot: _selectedClient!.email,
-      customerPhoneSnapshot: _selectedClient!.phone,
-      dueDate: _dueDate.toIso8601String(),
-      terms: _termsController.text.trim(),
-      billToAddress: _selectedClient!.address,
-      shipToAddress: _selectedClient!.address, // Assuming same for now
-      taxRate: 0.0, // Per-item tax rates are used instead of global tax rate
-      items: _items,
-    );
-
-    if (widget.invoice != null) {
-      final error = db.updateInvoice(invoiceToSave);
-      if (error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+    try {
+      final db = MockDbService();
+      if (db.activeCompany == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No active company selected.')));
+          setState(() => _loading = false);
+        }
         return;
       }
-    } else {
-      db.addInvoice(invoiceToSave);
-    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Invoice saved successfully!')),
-    );
-    Navigator.pop(context, true); // Pass true back to signal refresh
+      final company = db.activeCompany!;
+      final invoiceToSave = Invoice(
+        id: widget.invoice?.id ?? 'inv${DateTime.now().millisecondsSinceEpoch}',
+        companyId: company.id,
+        customerName: _selectedClient!.businessName,
+        amount: _totalAmount,
+        date: _selectedDate.toIso8601String(),
+        description: _descriptionController.text.trim(),
+        companyNameSnapshot: company.name,
+        companyCurrencySnapshot: company.currency,
+        companyCurrencySymbolSnapshot: company.currencySymbol,
+        companyAddressSnapshot: company.address,
+        companyPhoneSnapshot: company.phone,
+        companyLogoPathSnapshot: company.logoPath,
+        companyCustomTermsSnapshot: company.customTerms,
+        companyTaxIdSnapshot: company.taxId,
+        customerEmailSnapshot: _selectedClient!.email,
+        customerPhoneSnapshot: _selectedClient!.phone,
+        dueDate: _dueDate.toIso8601String(),
+        terms: _termsController.text.trim(),
+        billToAddress: _selectedClient!.address,
+        shipToAddress: _selectedClient!.address, // Assuming same for now
+        taxRate: 0.0, // Per-item tax rates are used instead of global tax rate
+        items: _items,
+      );
+
+      if (widget.invoice != null) {
+        final error = await db.updateInvoice(invoiceToSave);
+        if (error != null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+            setState(() => _loading = false);
+          }
+          return;
+        }
+      } else {
+        await db.addInvoice(invoiceToSave);
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invoice saved successfully!')),
+        );
+        Navigator.pop(context, true); // Pass true back to signal refresh
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error saving invoice: $e'), backgroundColor: Colors.red));
+        setState(() => _loading = false);
+      }
+    }
   }
 
   @override
@@ -543,13 +561,15 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                 ),
                 const SizedBox(height: 32),
                 ElevatedButton(
-                  onPressed: _submitInvoice,
+                  onPressed: _loading ? null : _submitInvoice,
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Colors.white,
                   ),
-                  child: Text(widget.invoice != null ? 'Update Invoice' : 'Create Invoice', style: const TextStyle(fontSize: 16)),
+                  child: _loading 
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Text(widget.invoice != null ? 'Update Invoice' : 'Create Invoice', style: const TextStyle(fontSize: 16)),
                 ),
               ],
             ),

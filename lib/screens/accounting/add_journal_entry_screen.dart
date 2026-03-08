@@ -36,6 +36,7 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen> {
   final List<_JournalLineControllers> _lineControllers = [];
   final List<String> _lineIds = []; // Stable IDs for ValueKey
   DateTime _selectedDate = DateTime.now();
+  bool _loading = false;
 
   @override
   void initState() {
@@ -93,24 +94,28 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen> {
             padding: const EdgeInsets.all(16.0),
             child: Column(
               children: [
-                TextField(
-                  controller: _descriptionController,
-                  readOnly: widget.isReadOnly,
-                  decoration: const InputDecoration(labelText: 'Description / Memo'),
-                ),
-                ListTile(
-                  title: Text('Date: ${_selectedDate.toLocal().toString().split(' ')[0]}'),
-                  trailing: const Icon(Icons.calendar_today),
-                  onTap: widget.isReadOnly ? null : () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate: _selectedDate,
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime(2100),
-                    );
-                    if (date != null) setState(() => _selectedDate = date);
-                  },
-                ),
+                if (_loading)
+                  const SizedBox(height: 100, child: Center(child: CircularProgressIndicator()))
+                else ...[
+                  TextField(
+                    controller: _descriptionController,
+                    readOnly: widget.isReadOnly,
+                    decoration: const InputDecoration(labelText: 'Description / Memo'),
+                  ),
+                  ListTile(
+                    title: Text('Date: ${_selectedDate.toLocal().toString().split(' ')[0]}'),
+                    trailing: const Icon(Icons.calendar_today),
+                    onTap: widget.isReadOnly ? null : () async {
+                      final date = await showDatePicker(
+                        context: context,
+                        initialDate: _selectedDate,
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2100),
+                      );
+                      if (date != null) setState(() => _selectedDate = date);
+                    },
+                  ),
+                ],
               ],
             ),
           ),
@@ -259,16 +264,18 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton.icon(
-                onPressed: _isBalanced ? _saveEntry : null,
+                onPressed: (_isBalanced && !_loading) ? _saveEntry : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _isBalanced ? Colors.green : Colors.grey.shade300,
                   foregroundColor: _isBalanced ? Colors.white : Colors.black45,
                   elevation: _isBalanced ? 4 : 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                icon: Icon(_isBalanced ? Icons.check_circle : Icons.lock_outline),
+                icon: _loading 
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Icon(_isBalanced ? Icons.check_circle : Icons.lock_outline),
                 label: Text(
-                  _isBalanced ? 'POST JOURNAL ENTRY' : 'PLEASE BALANCE ENTRY',
+                  _loading ? 'POSTING...' : (_isBalanced ? 'POST JOURNAL ENTRY' : 'PLEASE BALANCE ENTRY'),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ),
@@ -279,24 +286,37 @@ class _AddJournalEntryScreenState extends State<AddJournalEntryScreen> {
     );
   }
 
-  void _saveEntry() {
-    final entry = JournalEntry(
-      id: widget.journalEntryToEdit?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      companyId: _db.activeCompany?.id ?? '',
-      date: _selectedDate,
-      description: _descriptionController.text.trim(),
-      lines: _lines.where((l) => l.accountId.isNotEmpty && (l.debitCents > 0 || l.creditCents > 0)).toList(),
-    );
+  Future<void> _saveEntry() async {
+    setState(() => _loading = true);
+    try {
+      final entry = JournalEntry(
+        id: widget.journalEntryToEdit?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        companyId: _db.activeCompany?.id ?? '',
+        date: _selectedDate,
+        description: _descriptionController.text.trim(),
+        lines: _lines.where((l) => l.accountId.isNotEmpty && (l.debitCents > 0 || l.creditCents > 0)).toList(),
+      );
 
-    final error = widget.journalEntryToEdit != null 
-        ? _db.updateJournalEntry(entry)
-        : _db.addJournalEntry(entry);
+      final error = widget.journalEntryToEdit != null 
+          ? await _db.updateJournalEntry(entry)
+          : await _db.addJournalEntry(entry);
 
-    if (error == null) {
-      Navigator.pop(context, true); // Return true to indicate success
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.journalEntryToEdit != null ? 'Journal Entry Updated!' : 'Journal Entry Posted!')));
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+      if (error == null) {
+        if (mounted) {
+          Navigator.pop(context, true); // Return true to indicate success
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.journalEntryToEdit != null ? 'Journal Entry Updated!' : 'Journal Entry Posted!')));
+        }
+      } else {
+        if (mounted) {
+          setState(() => _loading = false);
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error saving entry: $e'), backgroundColor: Colors.red));
+      }
     }
   }
 }

@@ -27,27 +27,15 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Future<void> _signup() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fill in all fields.')));
-      return;
-    }
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Passwords do not match!')));
-      return;
-    }
-    if (_passwordController.text.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password must be at least 6 characters.')));
-      return;
-    }
-    setState(() => _isLoading = true);
-    final result = await _authService.registerWithEmail(_emailController.text.trim(), _passwordController.text);
+    final email = _emailController.text.trim().toLowerCase();
+    final result = await _authService.registerWithEmail(email, _passwordController.text);
     if (mounted) {
       setState(() => _isLoading = false);
       if (result != null) {
-        final email = result.user?.email ?? _emailController.text;
-        MockDbService().setCurrentUser(email);
+        final firebaseEmail = (result.user?.email ?? email).toLowerCase();
+        MockDbService().setCurrentUser(firebaseEmail);
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => CompanySelectionScreen(userEmail: email)),
+          MaterialPageRoute(builder: (_) => CompanySelectionScreen(userEmail: firebaseEmail)),
           (_) => false,
         );
       } else {
@@ -64,7 +52,7 @@ class _SignupScreenState extends State<SignupScreen> {
     if (mounted) {
       setState(() => _isLoading = false);
       if (result != null) {
-        final email = result.user?.email ?? 'google_user';
+        final email = (result.user?.email ?? 'google_user').toLowerCase();
         MockDbService().setCurrentUser(email);
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => CompanySelectionScreen(userEmail: email)),

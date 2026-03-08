@@ -54,13 +54,17 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               trailing: db.isAdmin && person.id != db.activeStaff?.id
                   ? IconButton(
                       icon: const Icon(Icons.delete_outline, color: Colors.red),
-                      onPressed: () {
-                        final error = db.deleteStaff(person.id);
+                      onPressed: () async {
+                        final error = await db.deleteStaff(person.id);
                         if (error == null) {
                           _loadStaff();
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Staff member removed.')));
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Staff member removed.')));
+                          }
                         } else {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+                          }
                         }
                       },
                     )
@@ -85,66 +89,86 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Add Staff Member'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Authorized Admin PIN required.', style: TextStyle(color: Colors.red, fontSize: 12)),
-                TextField(
-                  controller: adminPinCtrl,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'YOUR Admin PIN'),
+      builder: (context) {
+        bool localLoading = false;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+              title: const Text('Add Staff Member'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (localLoading)
+                      const SizedBox(
+                        height: 100,
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else ...[
+                      const Text('Authorized Admin PIN required.', style: TextStyle(color: Colors.red, fontSize: 12)),
+                      TextField(
+                        controller: adminPinCtrl,
+                        obscureText: true,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'YOUR Admin PIN'),
+                      ),
+                      const Divider(height: 32),
+                      TextField(
+                        controller: nameCtrl,
+                        decoration: const InputDecoration(labelText: 'Staff Name'),
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        value: selectedRole,
+                        decoration: const InputDecoration(labelText: 'Role'),
+                        items: ['Staff', 'Manager', 'Admin'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+                        onChanged: (val) => setDialogState(() => selectedRole = val!),
+                      ),
+                      TextField(
+                        controller: pinCtrl,
+                        obscureText: true,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'New Staff PIN'),
+                      ),
+                    ],
+                  ],
                 ),
-                const Divider(height: 32),
-                TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Staff Name'),
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedRole,
-                  decoration: const InputDecoration(labelText: 'Role'),
-                  items: ['Staff', 'Manager', 'Admin'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-                  onChanged: (val) => setDialogState(() => selectedRole = val!),
-                ),
-                TextField(
-                  controller: pinCtrl,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'New Staff PIN'),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                ElevatedButton(
+                  onPressed: localLoading ? null : () async {
+                    if (db.verifyPin(adminPinCtrl.text)) {
+                      setDialogState(() => localLoading = true);
+                      try {
+                        final newStaff = Staff(
+                          id: DateTime.now().millisecondsSinceEpoch.toString(),
+                          companyId: db.activeCompany!.id,
+                          name: nameCtrl.text,
+                          role: selectedRole,
+                          pin: pinCtrl.text,
+                        );
+                        await db.addStaff(newStaff, adminPinCtrl.text);
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          _loadStaff();
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Staff member added!')));
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          setDialogState(() => localLoading = false);
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error adding staff: $e'), backgroundColor: Colors.red));
+                        }
+                      }
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid Admin PIN'), backgroundColor: Colors.red));
+                    }
+                  },
+                  child: const Text('Add Staff'),
                 ),
               ],
             ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-            ElevatedButton(
-              onPressed: () {
-                if (db.verifyPin(adminPinCtrl.text)) {
-                  final newStaff = Staff(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    companyId: db.activeCompany!.id,
-                    name: nameCtrl.text,
-                    role: selectedRole,
-                    pin: pinCtrl.text,
-                  );
-                  db.addStaff(newStaff, adminPinCtrl.text);
-                  Navigator.pop(context);
-                  _loadStaff();
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Staff member added!')));
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid Admin PIN'), backgroundColor: Colors.red));
-                }
-              },
-              child: const Text('Add Staff'),
-            ),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

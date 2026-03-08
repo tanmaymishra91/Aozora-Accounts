@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // SAFE Function to check if the user is the owner of the company
+    function isOwner(companyId) {
+      return request.auth != null && 
+             exists(/databases/$(database)/documents/companies/$(companyId)) && 
+             get(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid;
+    }
+
+    // Companies Collection
+    match /companies/{companyId} {
+      allow read, write: if request.auth != null && (
+        (request.resource != null && request.resource.data.ownerUid == request.auth.uid) ||
+        (resource != null && resource.data.ownerUid == request.auth.uid)
+      );
+    }
+
+    // Staff Collection
+    match /staff/{staffId} {
+      // Allow read for auth users to handle loadCloudData queries
+      allow read: if request.auth != null;
+      
+      allow create: if request.auth != null && (
+        request.resource.data.ownerUid == request.auth.uid || 
+        isOwner(request.resource.data.companyId)
+      );
+      
+      allow update, delete: if request.auth != null && (
+        resource.data.ownerUid == request.auth.uid || 
+        isOwner(resource.data.companyId)
+      );
+    }
+    
+    // Catch-all for sub-collections (invoices, clients, etc.)
+    match /{collection}/{itemId} {
+      allow read, write: if request.auth != null && 
+        !(collection in ['companies', 'staff']) &&
+        (
+          (request.resource != null && 'companyId' in request.resource.data && isOwner(request.resource.data.companyId)) ||
+          (resource != null && 'companyId' in resource.data && isOwner(resource.data.companyId))
+        );
+    }
+  }
+}

@@ -1,0 +1,26 @@
+﻿Analyzing Aozora Accounts...                                    
+
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\main.dart:360:58 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\main.dart:364:58 - use_build_context_synchronously
+warning - Dead code - lib\screens\accounting\chart_of_accounts_screen.dart:151:19 - dead_code
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\accounting\chart_of_accounts_screen.dart:166:21 - deprecated_member_use
+warning - Dead code - lib\screens\accounting\chart_of_accounts_screen.dart:183:43 - dead_code
+warning - Dead code - lib\screens\company\company_selection_screen.dart:77:31 - dead_code
+warning - Dead code - lib\screens\company\company_selection_screen.dart:319:41 - dead_code
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\company\staff_management_screen.dart:62:50 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\company\staff_management_screen.dart:66:50 - use_build_context_synchronously
+warning - The value of the local variable 'nameCtrl' isn't used - lib\screens\company\staff_management_screen.dart:85:11 - unused_local_variable
+warning - The value of the local variable 'pinCtrl' isn't used - lib\screens\company\staff_management_screen.dart:86:11 - unused_local_variable
+warning - The value of the local variable 'adminPinCtrl' isn't used - lib\screens\company\staff_management_screen.dart:87:11 - unused_local_variable
+warning - The value of the local variable 'selectedRole' isn't used - lib\screens\company\staff_management_screen.dart:88:12 - unused_local_variable
+  error - The named parameter 'builder' is required, but there's no corresponding argument - lib\screens\company\staff_management_screen.dart:92:29 - missing_required_argument
+  error - Too many positional arguments: 0 expected, but 2 found - lib\screens\company\staff_management_screen.dart:93:13 - extra_positional_arguments_could_be_named
+  error - Expected to find ',' - lib\screens\company\staff_management_screen.dart:93:18 - expected_token
+  error - Undefined name 'localLoading' - lib\screens\company\staff_management_screen.dart:93:18 - undefined_identifier
+  error - Expected to find ')' - lib\screens\company\staff_management_screen.dart:93:38 - expected_token
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\settings\company_settings_screen.dart:206:38 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\settings\company_settings_screen.dart:217:38 - use_build_context_synchronously
+warning - The operand can't be 'null', so the condition is always 'false' - lib\screens\settings\profile_settings_screen.dart:94:15 - unnecessary_null_comparison
+warning - Dead code - lib\screens\settings\profile_settings_screen.dart:94:24 - dead_code
+  error - The argument type 'Future<String?>' can't be assigned to the parameter type 'String'.  - lib\screens\settings\profile_settings_screen.dart:98:73 - argument_type_not_assignable
+

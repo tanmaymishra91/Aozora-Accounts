@@ -40,9 +40,15 @@ class FirestoreService {
     await batch.commit();
   }
 
-  Future<List<Company>> getCompaniesForUser(String email) async {
-    final snap = await _db.collection('companies').where('ownerEmail', isEqualTo: email).get();
-    return snap.docs.map((d) => Company.fromJson(d.data())).toList();
+  Future<List<Company>> getCompaniesForUser(String email, {String? uid}) async {
+    Query query = _db.collection('companies');
+    if (uid != null) {
+      query = query.where('ownerUid', isEqualTo: uid);
+    } else {
+      query = query.where('ownerEmail', isEqualTo: email);
+    }
+    final snap = await query.get();
+    return snap.docs.map((d) => Company.fromJson(d.data() as Map<String, dynamic>)).toList();
   }
 
   // --- Staff ---

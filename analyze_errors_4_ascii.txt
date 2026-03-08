@@ -1,0 +1,7 @@
+Analyzing Aozora Accounts...                                    
+
+  error - Undefined name 'kIsWeb' - lib\main.dart:33:11 - undefined_identifier
+  error - Undefined name 'FirebaseFirestore' - lib\main.dart:34:15 - undefined_identifier
+  error - The name 'Settings' isn't a class - lib\main.dart:34:60 - creation_with_non_type
+  error - Undefined name 'Settings' - lib\main.dart:36:27 - undefined_identifier
+
