@@ -214,9 +214,15 @@ class InvoicePdfService {
                 pw.SizedBox(height: 4),
                 pw.Text(invoice.customerName, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
                 if (invoice.shipToAddress != null && invoice.shipToAddress!.isNotEmpty)
-                  pw.Text(invoice.shipToAddress!, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                  pw.Text(invoice.shipToAddress!, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700))
+                else if (invoice.billToAddress != null && invoice.billToAddress!.isNotEmpty)
+                  pw.Text(invoice.billToAddress!, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
                 if (clientPhone.isNotEmpty)
                   pw.Text('Phone: $clientPhone', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                if (clientEmail.isNotEmpty)
+                  pw.Text('Email: $clientEmail', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                if (clientGstTaxId.isNotEmpty)
+                  pw.Text('GST/Tax ID: $clientGstTaxId', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
               ],
             ),
           ),
