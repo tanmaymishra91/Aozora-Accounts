@@ -202,21 +202,23 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
         onPressed: () async {
           final companyId = db.activeCompany!.id;
+          final navigator = Navigator.of(context);
+          final messenger = ScaffoldMessenger.of(context);
+          
           final error = await db.deleteCompany(companyId, pinCtrl.text);
-          if (mounted) Navigator.pop(ctx);
+          if (ctx.mounted) Navigator.pop(ctx);
+          
           if (error == null) {
-                await db.clearSession();
-                await _authService.signOut();
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Company permanently deleted.'), backgroundColor: Colors.red));
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false
-                  );
-                }
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
-              }
-            },
+            await db.clearSession();
+            await _authService.signOut();
+            messenger.showSnackBar(const SnackBar(content: Text('Company permanently deleted.'), backgroundColor: Colors.red));
+            navigator.pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false
+            );
+          } else {
+            messenger.showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
+          }
+        },
             child: const Text('Delete Forever', style: TextStyle(color: Colors.white)),
           ),
         ],

@@ -139,9 +139,10 @@ class _ChartOfAccountsScreenState extends State<ChartOfAccountsScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          bool localLoading = false;
+      builder: (context) {
+        bool localLoading = false;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
           return AlertDialog(
             title: Text(accountToEdit == null ? 'Add New Account' : 'Edit Account'),
             content: Column(
@@ -163,7 +164,7 @@ class _ChartOfAccountsScreenState extends State<ChartOfAccountsScreen> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<AccountType>(
-                    value: selectedType,
+                    initialValue: selectedType,
                     decoration: const InputDecoration(labelText: 'Category'),
                     items: AccountType.values.map((type) => DropdownMenuItem(
                       value: type,
@@ -209,7 +210,8 @@ class _ChartOfAccountsScreenState extends State<ChartOfAccountsScreen> {
             ],
           );
         },
-      ),
-    );
-  }
+      );
+    },
+  );
+}
 }

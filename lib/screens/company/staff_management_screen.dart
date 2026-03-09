@@ -58,11 +58,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                         final error = await db.deleteStaff(person.id);
                         if (error == null) {
                           _loadStaff();
-                          if (mounted) {
+                          if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Staff member removed.')));
                           }
                         } else {
-                          if (mounted) {
+                          if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
                           }
                         }
@@ -118,7 +118,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
-                        value: selectedRole,
+                        initialValue: selectedRole,
                         decoration: const InputDecoration(labelText: 'Role'),
                         items: ['Staff', 'Manager', 'Admin'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
                         onChanged: (val) => setDialogState(() => selectedRole = val!),

@@ -19,16 +19,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final GoogleDriveService _googleDrive = GoogleDriveService();
   bool _isSyncing = false;
 
-  void _downloadBackup() {
+  Future<void> _downloadBackup() async {
     try {
-      BackupService.downloadBackup();
+      await BackupService.downloadBackup();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✅ Backup downloaded successfully!'),
+          content: Text('✅ Backup process complete!'),
           backgroundColor: Colors.green,
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
       );

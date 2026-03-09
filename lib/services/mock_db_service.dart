@@ -469,6 +469,7 @@ class MockDbService {
     String? email,
     String? phone,
     String? paymentTerms,
+    String? gstTaxId,
   }) async {
     if (!isAdmin) return 'Unauthorized. Only Admins can edit records.';
     final idx = _clients.indexWhere((c) => c.id == id);
@@ -483,6 +484,7 @@ class MockDbService {
       email: email ?? existing.email,
       phone: phone ?? existing.phone,
       paymentTerms: paymentTerms ?? existing.paymentTerms,
+      gstTaxId: gstTaxId ?? existing.gstTaxId,
     );
     if (currentUserEmail?.toLowerCase() != 'guest@demo') {
       await _firestore.saveClient(_clients[idx]);
@@ -657,13 +659,33 @@ class MockDbService {
       final journalRaw = data['journalEntries'] as List<dynamic>? ?? [];
       if (companiesRaw == null || staffRaw == null) return 'Invalid backup format.';
 
+      // Get the current authenticated user to stamp ownership on restored docs
+      final currentUser = FirebaseAuth.instance.currentUser;
+      final currentUid = currentUser?.uid;
+      final currentEmail = currentUser?.email?.toLowerCase() ?? currentUserEmail ?? '';
+
       final isGuest = currentUserEmail?.toLowerCase() == 'guest@demo';
 
       _companies.clear();
       for (var e in companiesRaw) {
         final comp = Company.fromJson(e);
-        _companies.add(comp);
-        if (!isGuest) await _firestore.saveCompany(comp);
+        // Re-stamp with the current authenticated user's credentials so
+        // Firestore security rules always accept the write on restore.
+        final ownedComp = Company(
+          id: comp.id,
+          name: comp.name,
+          ownerEmail: currentEmail.isNotEmpty ? currentEmail : comp.ownerEmail,
+          ownerUid: currentUid ?? comp.ownerUid,
+          logoPath: comp.logoPath,
+          address: comp.address,
+          phone: comp.phone,
+          currency: comp.currency,
+          currencySymbol: comp.currencySymbol,
+          customTerms: comp.customTerms,
+          taxId: comp.taxId,
+        );
+        _companies.add(ownedComp);
+        if (!isGuest) await _firestore.saveCompany(ownedComp);
       }
 
       _staffList.clear();

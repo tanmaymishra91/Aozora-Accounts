@@ -5,7 +5,9 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/invoice.dart';
+import '../models/client.dart';
 import '../services/mock_db_service.dart';
+
 class InvoicePdfService {
   static Future<void> generateAndPrintPdf(Invoice invoice, {String copyType = 'Original Copy'}) async {
     final pdf = pw.Document(
@@ -24,6 +26,17 @@ class InvoicePdfService {
     final companyPhone = company?.phone ?? invoice.companyPhoneSnapshot ?? '';
     final companyTaxId = company?.taxId ?? invoice.companyTaxIdSnapshot ?? '';
     final logoPath = company?.logoPath ?? invoice.companyLogoPathSnapshot;
+
+    // Look up live client details to ensure phone, email, and GST are up-to-date
+    final db = MockDbService();
+    final clients = db.getClientsForCompany(company?.id ?? '');
+    final Client? client = clients.cast<Client?>().firstWhere(
+      (c) => c?.businessName == invoice.customerName,
+      orElse: () => null,
+    );
+    final clientPhone = client?.phone ?? '';
+    final clientEmail = client?.email ?? '';
+    final clientGstTaxId = client?.gstTaxId ?? '';
 
     pw.ImageProvider? logoImage;
     if (logoPath != null) {
@@ -60,7 +73,7 @@ class InvoicePdfService {
             pw.SizedBox(height: 20),
             _buildInfoBlock(invoice),
             pw.SizedBox(height: 20),
-            _buildAddresses(invoice),
+            _buildAddresses(invoice, clientPhone: clientPhone, clientEmail: clientEmail, clientGstTaxId: clientGstTaxId),
             pw.SizedBox(height: 20),
             _buildItemTable(invoice),
             pw.SizedBox(height: 20),
@@ -152,7 +165,12 @@ class InvoicePdfService {
     );
   }
 
-  static pw.Widget _buildAddresses(Invoice invoice) {
+  static pw.Widget _buildAddresses(
+    Invoice invoice, {
+    String clientPhone = '',
+    String clientEmail = '',
+    String clientGstTaxId = '',
+  }) {
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -163,11 +181,18 @@ class InvoicePdfService {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text('Bill From', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                pw.Text('Bill To', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
                 pw.SizedBox(height: 4),
                 pw.Text(invoice.customerName, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
                 if (invoice.billToAddress != null && invoice.billToAddress!.isNotEmpty)
                   pw.Text(invoice.billToAddress!, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                // Synced live client details
+                if (clientPhone.isNotEmpty)
+                  pw.Text('Phone: $clientPhone', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                if (clientEmail.isNotEmpty)
+                  pw.Text('Email: $clientEmail', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                if (clientGstTaxId.isNotEmpty)
+                  pw.Text('GST/Tax ID: $clientGstTaxId', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
               ],
             ),
           ),
@@ -190,6 +215,8 @@ class InvoicePdfService {
                 pw.Text(invoice.customerName, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
                 if (invoice.shipToAddress != null && invoice.shipToAddress!.isNotEmpty)
                   pw.Text(invoice.shipToAddress!, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                if (clientPhone.isNotEmpty)
+                  pw.Text('Phone: $clientPhone', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
               ],
             ),
           ),

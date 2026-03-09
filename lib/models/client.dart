@@ -7,6 +7,7 @@ class Client {
   final String phone;
   final String address;
   final String paymentTerms; // e.g., 'Net 15', 'Net 30', 'Due on Receipt'
+  final String? gstTaxId; // Client's GST / Tax ID number
 
   Client({
     required this.id,
@@ -17,6 +18,7 @@ class Client {
     required this.phone,
     required this.address,
     this.paymentTerms = 'Due on Receipt',
+    this.gstTaxId,
   });
 
   Map<String, dynamic> toJson() {
@@ -29,6 +31,7 @@ class Client {
       'phone': phone,
       'address': address,
       'paymentTerms': paymentTerms,
+      'gstTaxId': gstTaxId,
     };
   }
 
@@ -42,6 +45,7 @@ class Client {
       phone: json['phone'] ?? '',
       address: json['address'] ?? '',
       paymentTerms: json['paymentTerms'] ?? 'Due on Receipt',
+      gstTaxId: json['gstTaxId'],
     );
   }
 }

@@ -349,6 +349,12 @@ class _DashboardPageState extends State<DashboardPage> {
                         '$currencySymbol${invoice.amount.toStringAsFixed(2)}',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.green),
                       ),
+                      // All staff can generate a PDF
+                      IconButton(
+                        icon: const Icon(Icons.picture_as_pdf_outlined),
+                        tooltip: 'Generate PDF',
+                        onPressed: () => _showPdfOptions(context, invoice),
+                      ),
                         if (db.isAdmin)
                           PopupMenuButton<String>(
                             onSelected: (value) async {
@@ -356,11 +362,11 @@ class _DashboardPageState extends State<DashboardPage> {
                                 final error = await db.deleteInvoice(invoice.id);
                                 if (error == null) {
                                   _loadInvoices();
-                                  if (mounted) {
+                                  if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invoice deleted.')));
                                   }
                                 } else {
-                                  if (mounted) {
+                                  if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error), backgroundColor: Colors.red));
                                   }
                                 }
@@ -375,13 +381,10 @@ class _DashboardPageState extends State<DashboardPage> {
                                     _loadInvoices();
                                   }
                                 });
-                              } else if (value == 'pdf') {
-                                _showPdfOptions(context, invoice);
                               }
                             },
                             itemBuilder: (context) => [
                               const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit, size: 18), SizedBox(width: 8), Text('Edit')])),
-                              const PopupMenuItem(value: 'pdf', child: Row(children: [Icon(Icons.picture_as_pdf, size: 18), SizedBox(width: 8), Text('Generate PDF')])),
                               const PopupMenuDivider(),
                               const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, size: 18, color: Colors.red), SizedBox(width: 8), Text('Delete', style: TextStyle(color: Colors.red))])),
                             ],

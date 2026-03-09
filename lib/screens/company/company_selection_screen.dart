@@ -69,10 +69,10 @@ class _CompanySelectionScreenState extends State<CompanySelectionScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) {
+        bool localLoading = false;
         return StatefulBuilder(
           builder: (context, setDialogState) {
             Widget stepContent;
-            bool localLoading = false;
 
             if (localLoading) {
               stepContent = const SizedBox(

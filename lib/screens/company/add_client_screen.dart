@@ -20,6 +20,7 @@ class _AddClientScreenState extends State<AddClientScreen> {
   final _phoneCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
   final _termsCtrl = TextEditingController(text: 'Net 30');
+  final _gstTaxIdCtrl = TextEditingController();
   bool _loading = false;
 
   @override
@@ -32,6 +33,7 @@ class _AddClientScreenState extends State<AddClientScreen> {
       _phoneCtrl.text = widget.clientToEdit!.phone;
       _addressCtrl.text = widget.clientToEdit!.address;
       _termsCtrl.text = widget.clientToEdit!.paymentTerms;
+      _gstTaxIdCtrl.text = widget.clientToEdit!.gstTaxId ?? '';
     }
   }
 
@@ -43,6 +45,7 @@ class _AddClientScreenState extends State<AddClientScreen> {
     _phoneCtrl.dispose();
     _addressCtrl.dispose();
     _termsCtrl.dispose();
+    _gstTaxIdCtrl.dispose();
     super.dispose();
   }
 
@@ -53,6 +56,8 @@ class _AddClientScreenState extends State<AddClientScreen> {
 
     try {
       final db = MockDbService();
+      final gstValue = _gstTaxIdCtrl.text.trim().isEmpty ? null : _gstTaxIdCtrl.text.trim();
+
       if (widget.clientToEdit == null) {
         final newClient = Client(
           id: 'client${DateTime.now().millisecondsSinceEpoch}',
@@ -63,6 +68,7 @@ class _AddClientScreenState extends State<AddClientScreen> {
           email: _emailCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           paymentTerms: _termsCtrl.text.trim(),
+          gstTaxId: gstValue,
         );
         final error = await db.addClient(newClient);
         if (error == null) {
@@ -85,6 +91,7 @@ class _AddClientScreenState extends State<AddClientScreen> {
           email: _emailCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           paymentTerms: _termsCtrl.text.trim(),
+          gstTaxId: gstValue,
         );
         if (error == null) {
           if (mounted) {
@@ -163,6 +170,17 @@ class _AddClientScreenState extends State<AddClientScreen> {
                 decoration: const InputDecoration(labelText: 'Billing Address', border: OutlineInputBorder()),
                 maxLines: 3,
                 validator: (v) => v!.isEmpty ? 'Required' : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _gstTaxIdCtrl,
+                readOnly: widget.isReadOnly,
+                decoration: const InputDecoration(
+                  labelText: 'GST / Tax ID (optional)',
+                  hintText: 'e.g. GSTIN, VAT No., EIN...',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.receipt_long_outlined),
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
