@@ -1,0 +1,57 @@
+name: Build Apple Platforms (macOS & iOS)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Build macOS
+        run: |
+          flutter build macos --release
+          
+          # Create DMG
+          APP_NAME="Aozora Accounts"
+          mkdir -p build/macos/dmg
+          cp -r build/macos/Build/Products/Release/*.app "build/macos/dmg/$APP_NAME.app"
+          
+          # Use hdiutil to create a basic DMG
+          hdiutil create -volname "$APP_NAME" -srcfolder "build/macos/dmg" -ov -format UDZO "AozoraAccounts_macOS.dmg"
+
+      - name: Build iOS (Unsigned)
+        run: |
+          flutter build ios --release --no-codesign
+          
+          # Create IPA from .app
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r "AozoraAccounts_iOS_Unsigned.ipa" Payload
+          rm -rf Payload
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AozoraAccounts-macOS
+          path: "AozoraAccounts_macOS.dmg"
+
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AozoraAccounts-iOS
+          path: "AozoraAccounts_iOS_Unsigned.ipa"

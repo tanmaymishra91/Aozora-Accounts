@@ -46,7 +46,7 @@ jobs:
           
           # Copy binary and assets
           cp -r build/linux/x64/release/bundle/* debian/usr/lib/$APP_NAME/
-          ln -s /usr/lib/$APP_NAME/aozora_accounts debian/usr/bin/$APP_NAME
+          ln -s /usr/lib/$APP_NAME/AozoraAccounts debian/usr/bin/$APP_NAME
           
           # Copy icon if available
           if [ -f "assets/Aozora.svg" ]; then
@@ -69,7 +69,7 @@ jobs:
           [Desktop Entry]
           Name=Aozora Accounts
           Comment=Enterprise Management everywhere you work
-          Exec=$APP_NAME
+          Exec=AozoraAccounts
           Icon=$APP_NAME
           Terminal=false
           Type=Application
@@ -77,10 +77,10 @@ jobs:
           EOF
           
           # Build .deb
-          dpkg-deb --build debian "${APP_NAME}_${VERSION}_${ARCH}.deb"
+          dpkg-deb --build debian "AozoraAccounts_${VERSION}_${ARCH}.deb"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: linux-deb
+          name: AozoraAccounts-Linux
           path: "*.deb"

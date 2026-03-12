@@ -4,7 +4,7 @@ project(aozora_accounts LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "aozora_accounts")
+set(BINARY_NAME "AozoraAccounts")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.

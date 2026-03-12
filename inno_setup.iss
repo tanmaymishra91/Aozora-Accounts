@@ -5,7 +5,7 @@
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "Aozora inc."
 #define MyAppURL "https://aozoradesu.com/"
-#define MyAppExeName "aozora_accounts.exe"
+#define MyAppExeName "AozoraAccounts.exe"
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application.
