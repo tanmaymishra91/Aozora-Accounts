@@ -26,14 +26,31 @@ jobs:
 
       - name: Setup CocoaPods
         run: |
-          # pod update/install often needs specific ruby versions or local setup
-          # ensure cocoapods is installed and the repo is updated
           sudo gem install cocoapods
           pod repo update
           
+      - name: Prepare Apple Platform Files
+        run: |
+          # Regererate missing iOS/macOS files that are often ignored in Windows development
+          flutter create . --platforms=ios,macos
+          
+          # Force deployment target to 15.0 in the newly generated/updated project
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
+          
+          # Patch Podfile platform if it exists
+          if [ -f "ios/Podfile" ]; then
+            sed -i '' "s/platform :ios, '13.0'/platform :ios, '15.0'/g" ios/Podfile
+          fi
+          
+      - name: Verify Firebase Config
+        run: |
+          if [ ! -f "ios/Runner/GoogleService-Info.plist" ]; then
+            echo "::warning title=Missing Firebase Config::GoogleService-Info.plist not found in ios/Runner/. Please add it for Firebase features to work."
+            # We won't touch the file, just warn.
+          fi
+
       - name: Build macOS
         run: |
-          # We'll run pub get again just in case native links were missed
           flutter pub get
           flutter build macos --release
           
@@ -41,17 +58,23 @@ jobs:
           APP_NAME="Aozora Accounts"
           mkdir -p build/macos/dmg
           cp -r build/macos/Build/Products/Release/*.app "build/macos/dmg/$APP_NAME.app"
-          
-          # Use hdiutil to create a basic DMG
           hdiutil create -volname "$APP_NAME" -srcfolder "build/macos/dmg" -ov -format UDZO "AozoraAccounts_macOS.dmg"
 
       - name: Build iOS (Unsigned)
         run: |
+          # Use the Podfile we created, but ensure links are fresh
+          cd ios
+          # Ensure the bundle ID in project matches
+          sed -i '' 's/com.antigravity.aozoraAccounts/com.aozora.accounts/g' Runner.xcodeproj/project.pbxproj
+          
+          pod install || (pod update && pod install)
+          cd ..
+          
           flutter build ios --release --no-codesign
           
           # Create IPA from .app
           mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
+          cp -r build/ios/iphoneos/*.app Payload/
           zip -r "AozoraAccounts_iOS_Unsigned.ipa" Payload
           rm -rf Payload
 
