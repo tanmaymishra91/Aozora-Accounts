@@ -1,22 +1,6 @@
-# Uncomment this line to define a global platform for your project
-platform :ios, '15.0'
-
-# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
-ENV['COCOAPODS_DISABLE_STATS'] = '1'
-
-project 'Runner', {
-  'Debug' => :debug,
-  'Release' => :release,
-  'Profile' => :profile,
-}
-
-def flutter_install_all_ios_pods(ios_application_path = nil)
-  native_additions_path = File.join(ios_application_path, 'Flutter', 'flutter_export_environment.sh')
-  return unless File.exist?(native_additions_path)
-
-  # Flush out all existing pods.
-  pod 'Flutter', :path => File.join(ios_application_path, 'Flutter')
-end
+# The following line is used by the Flutter tool to generate dependencies.
+# It should not be modified.
+load File.join(File.dirname(__FILE__), 'Flutter', 'podhelper.rb')
 
 target 'Runner' do
   use_frameworks!
@@ -31,6 +15,8 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    
+    # Enforce iOS 15.0 for all targets to satisfy cloud_firestore requirements
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
     end
