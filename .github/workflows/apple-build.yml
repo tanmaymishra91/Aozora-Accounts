@@ -20,10 +20,21 @@ jobs:
           channel: 'stable'
 
       - name: Install Flutter dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          flutter precache --ios
 
+      - name: Setup CocoaPods
+        run: |
+          # pod update/install often needs specific ruby versions or local setup
+          # ensure cocoapods is installed and the repo is updated
+          sudo gem install cocoapods
+          pod repo update
+          
       - name: Build macOS
         run: |
+          # We'll run pub get again just in case native links were missed
+          flutter pub get
           flutter build macos --release
           
           # Create DMG
