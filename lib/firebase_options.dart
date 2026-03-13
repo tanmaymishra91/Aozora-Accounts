@@ -52,7 +52,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBNA5JSS1o5a0NkKelOJ_qoOJbGXkBIKS8',
-    appId: '1:713666420826:android:71304d5db4869bb8d73863',
+    appId: '1:713666420826:android:6e972f37f419fc1fd73863',
     messagingSenderId: '713666420826',
     projectId: 'aozora-accounts',
     storageBucket: 'aozora-accounts.firebasestorage.app',
@@ -60,20 +60,22 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCQle9IgI0apD2elaN6sY1A-AY_QGV6hfw',
-    appId: '1:713666420826:ios:d69c873c24829bd8d73863',
+    appId: '1:713666420826:ios:727f39a061907425d73863',
     messagingSenderId: '713666420826',
     projectId: 'aozora-accounts',
     storageBucket: 'aozora-accounts.firebasestorage.app',
-    iosBundleId: 'com.antigravity.aozoraAccounts',
+    iosClientId: '713666420826-9hp5dst8t52oj5ja1vfet4npeo38kpnv.apps.googleusercontent.com',
+    iosBundleId: 'com.aozora.accounts',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyCQle9IgI0apD2elaN6sY1A-AY_QGV6hfw',
-    appId: '1:713666420826:ios:d69c873c24829bd8d73863',
+    appId: '1:713666420826:ios:727f39a061907425d73863',
     messagingSenderId: '713666420826',
     projectId: 'aozora-accounts',
     storageBucket: 'aozora-accounts.firebasestorage.app',
-    iosBundleId: 'com.antigravity.aozoraAccounts',
+    iosClientId: '713666420826-9hp5dst8t52oj5ja1vfet4npeo38kpnv.apps.googleusercontent.com',
+    iosBundleId: 'com.aozora.accounts',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
@@ -85,4 +87,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'aozora-accounts.firebasestorage.app',
     measurementId: 'G-93R5SZ99YC',
   );
+
 }

@@ -9,10 +9,15 @@
       "client_info": {
         "mobilesdk_app_id": "1:713666420826:android:71304d5db4869bb8d73863",
         "android_client_info": {
-          "package_name": "com.aozora.accounts"
+          "package_name": "com.antigravity.aozora_accounts"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "713666420826-mvrfaejv44ubv1rsuvfppgd20gg0gpfa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBNA5JSS1o5a0NkKelOJ_qoOJbGXkBIKS8"
@@ -20,7 +25,55 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "713666420826-mvrfaejv44ubv1rsuvfppgd20gg0gpfa.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "713666420826-rvfdjc2bhbjgemf2er2olua1h2mqcs0q.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.aozora.accounts"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:713666420826:android:6e972f37f419fc1fd73863",
+        "android_client_info": {
+          "package_name": "com.aozora.accounts"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "713666420826-mvrfaejv44ubv1rsuvfppgd20gg0gpfa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNA5JSS1o5a0NkKelOJ_qoOJbGXkBIKS8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "713666420826-mvrfaejv44ubv1rsuvfppgd20gg0gpfa.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "713666420826-rvfdjc2bhbjgemf2er2olua1h2mqcs0q.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.aozora.accounts"
+              }
+            }
+          ]
         }
       }
     }

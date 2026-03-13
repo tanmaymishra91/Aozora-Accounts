@@ -19,12 +19,19 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Install Flutter dependencies
-        run: flutter pub get
+      - name: Install dependencies
+        run: |
+          flutter pub get
+          flutter precache --macos
 
-      - name: Prepare macOS Platform Files
+      - name: Prepare macOS Platform
         run: |
           flutter create . --platforms=macos
+          # Generate icons
+          flutter pub run flutter_launcher_icons
+          # Standardize Bundle ID & Metadata
+          sed -i '' 's/com.antigravity.aozoraAccounts/com.aozora.accounts/g' macos/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/com.antigravity.aozoraAccounts/com.aozora.accounts/g' macos/Runner/Configs/AppInfo.xcconfig
           
       - name: Build macOS
         run: |
@@ -53,19 +60,16 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Install Flutter dependencies
+      - name: Install dependencies
         run: |
           flutter pub get
           flutter precache --ios
 
-      - name: Setup CocoaPods
-        run: |
-          sudo gem install cocoapods
-          pod repo update
-          
-      - name: Prepare iOS Platform Files
+      - name: Prepare iOS Platform
         run: |
           flutter create . --platforms=ios
+          # Generate icons
+          flutter pub run flutter_launcher_icons
           
           # Overwrite the Podfile with a bulletproof version that finds podhelper.rb dynamically
           cat <<EOF > ios/Podfile
@@ -76,9 +80,10 @@ jobs:
           if File.exist?(podhelper_path)
             load podhelper_path
           else
-            # Fallback to standard path if FLUTTER_ROOT is weird
             load File.join(File.dirname(__FILE__), 'Flutter', 'podhelper.rb')
           end
+
+          platform :ios, '15.0'
 
           target 'Runner' do
             use_frameworks!
@@ -100,8 +105,13 @@ jobs:
           end
           EOF
           
-          # Force deployment target to 15.0 in the project file too
+          # Patch project file for Bundle ID and Deployment Target
+          sed -i '' 's/com.antigravity.aozoraAccounts/com.aozora.accounts/g' ios/Runner.xcodeproj/project.pbxproj
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
+          
+          # Fix CocoaPods config warning by ensuring the pod config is included
+          echo '#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"' >> ios/Flutter/Release.xcconfig
+          echo '#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"' >> ios/Flutter/Debug.xcconfig
 
       - name: Verify Firebase Config
         run: |
@@ -109,18 +119,14 @@ jobs:
             echo "::warning title=Missing Firebase Config::GoogleService-Info.plist not found in ios/Runner/. Please add it for Firebase features to work."
           fi
 
-      - name: Build iOS (Unsigned)
+      - name: Build iOS
         run: |
           cd ios
-          # Ensure the bundle ID in project matches
-          sed -i '' 's/com.antigravity.aozoraAccounts/com.aozora.accounts/g' Runner.xcodeproj/project.pbxproj
-          
           pod install || (pod update && pod install)
           cd ..
-          
           flutter build ios --release --no-codesign
           
-          # Create IPA from .app
+          # Create IPA package
           mkdir -p Payload
           cp -r build/ios/iphoneos/*.app Payload/
           zip -r "AozoraAccounts_iOS_Unsigned.ipa" Payload
