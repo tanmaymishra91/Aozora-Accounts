@@ -67,13 +67,41 @@ jobs:
         run: |
           flutter create . --platforms=ios
           
-          # Force deployment target to 15.0 in the newly generated/updated project
-          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
+          # Overwrite the Podfile with a bulletproof version that finds podhelper.rb dynamically
+          cat <<EOF > ios/Podfile
+          # Smart Podfile for CI/CD
+          flutter_root = ENV['FLUTTER_ROOT']
+          podhelper_path = File.join(flutter_root, 'packages', 'flutter_tools', 'bin', 'podhelper.rb')
           
-          # Patch Podfile platform if it exists
-          if [ -f "ios/Podfile" ]; then
-            sed -i '' "s/platform :ios, '13.0'/platform :ios, '15.0'/g" ios/Podfile
-          fi
+          if File.exist?(podhelper_path)
+            load podhelper_path
+          else
+            # Fallback to standard path if FLUTTER_ROOT is weird
+            load File.join(File.dirname(__FILE__), 'Flutter', 'podhelper.rb')
+          end
+
+          target 'Runner' do
+            use_frameworks!
+            use_modular_headers!
+
+            flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+            target 'RunnerTests' do
+              inherit! :search_paths
+            end
+          end
+
+          post_install do |installer|
+            installer.pods_project.targets.each do |target|
+              flutter_additional_ios_build_settings(target)
+              target.build_configurations.each do |config|
+                config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+              end
+            end
+          end
+          EOF
+          
+          # Force deployment target to 15.0 in the project file too
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
 
       - name: Verify Firebase Config
         run: |
